@@ -8,6 +8,8 @@ import { DOOR, buildStairs, type Stairs } from "./stairs";
 
 export type Box = { left: number; top: number; width: number; height: number };
 const ISO = { yaw: Math.PI / 4, tilt: Math.atan(Math.SQRT1_2) }; // true isometric
+/** How far the stairs turn towards the cursor, in radians, at the edge of the window. */
+const TURN = { yaw: 0.14, tilt: 0.07 };
 const AJAR = 0.13; // the Work door is never quite shut
 
 type Options = {
@@ -17,10 +19,12 @@ type Options = {
   measure: () => { area: Box; narrow: boolean };
   /** Screen position of every door, whenever the layout changes. */
   onDoors: (boxes: Record<Door, Box>) => void;
+  /** The same, on every frame that the stairs turn. */
+  onTurn: (boxes: Record<Door, Box>) => void;
   onPick: (stop: number) => void;
 };
 
-export function createEngine({ canvas, still, measure, onDoors, onPick }: Options) {
+export function createEngine({ canvas, still, measure, onDoors, onTurn, onPick }: Options) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const clock = { last: 0, time: 0 };
   let [width, height, ratio] = [1, 1, 1];
@@ -39,7 +43,8 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
   let stairs: Stairs | null = null;
   let isNarrow = false;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-  const home = { target: new THREE.Vector3(), view: 10 };
+  const home = { pivot: new THREE.Vector3(), x: 0, y: 0, view: 10 };
+  const turned = { x: 0, y: 0 };
 
   // The way out of the gallery shows the stairs, so they are photographed once.
   const photo = new THREE.WebGLRenderTarget(460, 930, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -57,23 +62,42 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
   const mouse = { x: 0, y: 0, over: false };
   const eased = { x: 0, y: 0 };
 
+  function axes(yaw: number, tilt: number) {
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt));
+    const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+    return { dir, right, up: dir.clone().cross(right) };
+  }
+
   function aimStairs(near: number) {
     const door = stairs!.doors.find((d) => d.id === focus)!;
     const aspect = width / height;
-    const yaw = ISO.yaw + ((door.facing === "z" ? 0 : Math.PI / 2) - ISO.yaw) * near;
-    const tilt = ISO.tilt * (1 - near);
+    const yaw = ISO.yaw + ((door.facing === "z" ? 0 : Math.PI / 2) - ISO.yaw) * near - turned.x * TURN.yaw * (1 - near);
+    const tilt = (ISO.tilt + turned.y * TURN.tilt) * (1 - near);
     const close = Math.min(DOOR.height * 0.92, (DOOR.width * 0.92) / aspect);
     const view = Math.exp(Math.log(home.view) + (Math.log(close) - Math.log(home.view)) * near);
     // The aim point moves with the zoom, so the door travels to the middle in a straight line.
     const slide = 1 - (view / home.view) * (1 - near);
-    const target = home.target.clone().lerp(door.centre, slide);
-    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt));
+    const { dir, right, up } = axes(yaw, tilt);
+    // The stairs turn about their own middle, which stays put on the page.
+    const target = home.pivot.clone().addScaledVector(right, home.x).addScaledVector(up, home.y).lerp(door.centre, slide);
     camera.position.copy(target).addScaledVector(dir, 60);
     camera.lookAt(target);
     [camera.top, camera.bottom] = [view / 2, -view / 2];
     [camera.left, camera.right] = [(-view / 2) * aspect, (view / 2) * aspect];
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+  }
+
+  /** Where every door is on screen right now. */
+  function doorBoxes() {
+    return Object.fromEntries(
+      stairs!.doors.map((d) => {
+        const at = d.corners.map((c) => c.clone().project(camera)).map((c) => [((c.x + 1) / 2) * width, ((1 - c.y) / 2) * height]);
+        const [xs, ys] = [at.map((c) => c[0]), at.map((c) => c[1])];
+        const [left, top] = [Math.min(...xs), Math.min(...ys)];
+        return [d.id, { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }];
+      }),
+    ) as Record<Door, Box>;
   }
 
   function frameStairs() {
@@ -83,9 +107,7 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
       photograph();
     }
     // Fit the drawing to its area by measuring it from the isometric side.
-    const dir = new THREE.Vector3(Math.sin(ISO.yaw) * Math.cos(ISO.tilt), Math.sin(ISO.tilt), Math.cos(ISO.yaw) * Math.cos(ISO.tilt));
-    const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
-    const up = dir.clone().cross(right);
+    const { right, up } = axes(ISO.yaw, ISO.tilt);
     const [x, y] = [right, up].map((axis) => {
       const all = stairs!.points.map((p) => p.dot(axis));
       return [Math.min(...all), Math.max(...all)];
@@ -94,18 +116,13 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
     home.view = perPixel * height;
     const cx = (x[0] + x[1]) / 2 - (area.left + area.width / 2 - width / 2) * perPixel;
     const cy = (y[0] + y[1]) / 2 + (area.top + area.height / 2 - height / 2) * perPixel;
-    home.target.copy(right).multiplyScalar(cx).addScaledVector(up, cy);
+    new THREE.Box3().setFromPoints(stairs.points).getCenter(home.pivot);
+    home.x = cx - home.pivot.dot(right);
+    home.y = cy - home.pivot.dot(up);
 
     const keep = walk.near;
     aimStairs(0);
-    const boxes = Object.fromEntries(
-      stairs.doors.map((d) => {
-        const at = d.corners.map((c) => c.clone().project(camera)).map((c) => [((c.x + 1) / 2) * width, ((1 - c.y) / 2) * height]);
-        const [xs, ys] = [at.map((c) => c[0]), at.map((c) => c[1])];
-        const [left, top] = [Math.min(...xs), Math.min(...ys)];
-        return [d.id, { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }];
-      }),
-    ) as Record<Door, Box>;
+    const boxes = doorBoxes();
     aimStairs(keep);
     onDoors(boxes);
   }
@@ -166,7 +183,11 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
       d.line.draw(drawn[d.id] * (d.line.length + 0.1) - 0.06);
     }
     if (!still) s.panels.forEach((p, i) => (p.mesh.position.y = p.y + Math.sin(clock.time * 0.6 + i * 1.9) * 0.07));
+    // A door under the cursor holds still, so it is easy to click.
+    const moved = !hover && Math.abs(eased.x - turned.x) + Math.abs(eased.y - turned.y) > 0.0004;
+    if (moved) [turned.x, turned.y] = [eased.x, eased.y];
     aimStairs(walk.near);
+    if (moved && !walking) onTurn(doorBoxes());
     renderer.render(s.scene, camera);
   }
 
@@ -207,6 +228,8 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
     const stop = gallery.pick((e.clientX / width) * 2 - 1, (e.clientY / height) * 2 - 1);
     if (stop > 0) onPick(stop);
   };
+  const onOut = () => (mouse.x = mouse.y = 0);
+  document.documentElement.addEventListener("pointerleave", onOut);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("click", onClick);
 
@@ -272,6 +295,7 @@ export function createEngine({ canvas, still, measure, onDoors, onPick }: Option
     dispose() {
       cancelAnimationFrame(frame);
       gsap.killTweensOf(walk);
+      document.documentElement.removeEventListener("pointerleave", onOut);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("click", onClick);
       gallery.dispose();

@@ -20,7 +20,7 @@ npm run dev
 - `src/components/`: the words. They are ordinary HTML, so search engines and screen readers get them.
 - `src/lib/sound.ts`: every sound. Off until the visitor turns it on.
 
-The stairs are a 3D model seen by a true isometric camera, so stairs, landings and doors always share the same three axes. Don't rotate the camera on the home page.
+The stairs are a 3D model seen by a true isometric camera, so stairs, landings and doors always share the same three axes. With the cursor in the middle the view is exactly isometric; it turns a few degrees towards the cursor (`TURN` in `engine.ts`).
 
 A seventh project needs a place to hang: add it to `hung` in `gallery.ts`.
 

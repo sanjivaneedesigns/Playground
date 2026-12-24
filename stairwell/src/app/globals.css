@@ -186,6 +186,12 @@
   .door {
     position: fixed;
   }
+  /* Easier to catch than the door alone. */
+  .door::before {
+    content: "";
+    position: absolute;
+    inset: -30px -16px -12px;
+  }
   .door .display {
     position: absolute;
     left: 50%;

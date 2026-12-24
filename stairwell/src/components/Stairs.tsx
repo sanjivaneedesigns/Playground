@@ -25,6 +25,7 @@ export default function StairsPage({ go, boxes, onHover }: { go: Go; boxes: Reco
         {doors.map((d) => (
           <a
             key={d}
+            data-door={d}
             href={hrefFor(d)}
             onClick={go(d)}
             onPointerEnter={(e) => e.pointerType === "mouse" && hover(d)}

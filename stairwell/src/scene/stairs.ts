@@ -258,9 +258,11 @@ function addPanels(scene: THREE.Scene, solids: THREE.Material, points: THREE.Vec
   const p = (across: number, up: number, facing: Facing, w: number, h: number, red: boolean): Panel => ({ across, up, facing, w, h, red });
   const list = isNarrow
     ? [p(-0.2, 0.32, "x", 0.6, 0.9, true), p(1.22, 0.5, "z", 0.5, 0.5, false), p(1.16, 0.12, "z", 0.55, 0.8, true), p(-0.2, 0.66, "x", 0.4, 0.55, false)]
-    : [p(-0.03, 0.5, "x", 0.8, 1.1, true), p(0.09, 0.42, "x", 0.5, 0.5, false), p(0.27, 0.88, "x", 0.42, 0.62, false), p(1.09, 0.2, "z", 0.6, 0.85, true), p(1.1, 0.5, "z", 0.5, 0.7, true), p(0.93, 0.0, "z", 0.4, 0.4, false), p(0.5, 0.06, "x", 0.42, 0.6, true)];
+    : [p(-0.03, 0.5, "x", 0.8, 1.1, true), p(-0.04, 0.24, "x", 0.5, 0.5, false), p(0.27, 0.88, "x", 0.42, 0.62, false), p(1.09, 0.2, "z", 0.6, 0.85, true), p(1.1, 0.5, "z", 0.5, 0.7, true), p(0.86, 0.06, "z", 0.4, 0.4, false), p(0.5, 0.06, "x", 0.42, 0.6, true)];
   const right = new THREE.Vector3(1, 0, -1).normalize();
   const up = new THREE.Vector3(-1, 2, -1).normalize();
+  const sight = new THREE.Vector3(1, 1, 1).normalize();
+  const middle = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3()).dot(sight);
   const range = (axis: THREE.Vector3) => {
     const all = points.map((v) => v.dot(axis));
     return [Math.min(...all), Math.max(...all)];
@@ -278,8 +280,8 @@ function addPanels(scene: THREE.Scene, solids: THREE.Material, points: THREE.Vec
     const mesh = solid.build(solids);
     mesh.rotation.y = o.facing === "x" ? Math.PI / 2 : 0;
     mesh.position.copy(right).multiplyScalar(x0 + (x1 - x0) * o.across).addScaledVector(up, y0 + (y1 - y0) * o.up);
-    // Pushed back along the line of sight, so they pass behind the stairs.
-    mesh.position.addScaledVector(new THREE.Vector3(-1, -1, -1).normalize(), 12);
+    // A little behind the middle of the stairs, so they keep their places when the view turns.
+    mesh.position.addScaledVector(sight, middle - 2.5);
     scene.add(mesh);
     return { mesh, y: mesh.position.y };
   });

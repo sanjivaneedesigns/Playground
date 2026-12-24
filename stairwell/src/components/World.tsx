@@ -118,6 +118,13 @@ export default function World({ start }: { start: Place }) {
           return { area: { left: r.left, top: r.top, width: r.width, height: r.height }, narrow };
         },
         onDoors: setBoxes,
+        // Straight to the page, since this can run on every frame.
+        onTurn: (now) => {
+          for (const el of document.querySelectorAll<HTMLElement>("[data-door]")) {
+            const box = now[el.dataset.door as Door];
+            for (const side of ["left", "top", "width", "height"] as const) el.style[side] = `${box[side]}px`;
+          }
+        },
         onPick: walkTo,
       });
     } catch {
