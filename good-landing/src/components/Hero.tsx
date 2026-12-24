@@ -21,8 +21,8 @@ export default function Hero() {
             I handle it all: <span className="whitespace-nowrap">Copy → Design → Build → Launch</span>
           </p>
           <div className="mt-7 flex flex-wrap gap-4">
-            <a href="#call" className="btn px-7 py-3 font-medium">Book a call</a>
-            <a href="#work" className="lift rounded-full bg-marigold px-7 py-[9px] font-medium shadow-[3px_3px_0_var(--color-ink)]">See the work</a>
+            <a href="#call" className="btn px-7 py-3 ">Book a call</a>
+            <a href="#work" className="lift rounded-full px-7 py-[9px] ">See the work</a>
           </div>
         </div>
         <Table />

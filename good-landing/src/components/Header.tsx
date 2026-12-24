@@ -11,11 +11,11 @@ export default function Header() {
   return (
     <header
       data-perch="header"
-      className="fixed inset-x-0 top-0 z-10 border-b-2 border-ink bg-desk"
+      className="fixed inset-x-0 top-0 z-10 border-b border-ink bg-desk"
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
       <div className="wrap flex h-[70px] items-center justify-between md:h-[90px]">
-        <a href="#top" className="py-2.5 text-[19px] font-semibold">
+        <a href="#top" className="py-2.5 text-[19px] ">
           sanjivanee.designs
         </a>
         <nav aria-label="Main" className="hidden items-center gap-[30px] md:flex">
@@ -39,7 +39,7 @@ export default function Header() {
               setOpen(!open);
               sound.tick();
             }}
-            className="btn h-11 px-4 font-medium"
+            className="btn h-11 px-4 "
           >
             {open ? "Close" : "Menu"}
           </button>
@@ -54,12 +54,12 @@ export default function Header() {
             animate={{ height: "auto" }}
             exit={{ height: 0 }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
-            className="absolute inset-x-0 top-full overflow-hidden border-b-2 border-ink bg-desk md:hidden"
+            className="absolute inset-x-0 top-full overflow-hidden border-b border-ink bg-desk md:hidden"
           >
             <ul className="px-6 pb-5">
               {[...nav, { label: "Book a call", href: "#call" }].map((n) => (
-                <li key={n.href} className="border-t-2 border-ink first:border-t-0">
-                  <a href={n.href} onClick={() => setOpen(false)} className="block py-3.5 text-xl font-medium">
+                <li key={n.href} className="border-t border-ink first:border-t-0">
+                  <a href={n.href} onClick={() => setOpen(false)} className="block py-3.5 text-xl ">
                     {n.label}
                   </a>
                 </li>

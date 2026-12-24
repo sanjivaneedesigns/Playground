@@ -196,9 +196,9 @@ export class Rig {
   }
 }
 
-export const INK = "#14130f";
-export const PAPER = "#f4efe2";
-export const DESK = "#ebe5d4";
+export const INK = "#111111";
+export const PAPER = "#ffffff";
+export const DESK = "#fafafa";
 
 export const blackCat: Look = { ink: INK, line: PAPER, edge: DESK, edgeWidth: 2.4, eye: PAPER };
 export const creamCat: Look = { ink: PAPER, line: INK, edge: INK, edgeWidth: 2.4, eye: PAPER };

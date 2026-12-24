@@ -2,16 +2,10 @@
 
 @theme inline {
   --breakpoint-md: 900px;
-  --color-desk: #ebe5d4;
-  --color-paper: #f4efe2;
-  --color-ink: #14130f;
-  --color-marigold: #f5c04e;
-  --color-tomato: #ee6c45;
-  --color-sage: #c3d3a0;
-  --color-sky: #b9d6e4;
-  --color-blush: #f3c6b6;
-  --color-wood: #d89b63;
-  --font-sans: var(--font-albert), "Helvetica Neue", Arial, sans-serif;
+  --color-desk: #fafafa;
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --font-sans: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
@@ -20,18 +14,17 @@
     scroll-padding-top: 92px;
   }
   body {
-    background: #ebe5d4;
-    color: #14130f;
-    font: 400 18px/1.55 var(--font-albert), "Helvetica Neue", Arial, sans-serif;
+    background: #fafafa;
+    color: #111111;
+    font: 400 18px/1.55 var(--font-geist), "Helvetica Neue", Arial, sans-serif;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-fraunces), Georgia, serif;
-    font-weight: 600;
+    font-weight: 400;
   }
   :is(a, button, input):focus-visible {
-    outline: 2px solid #14130f;
+    outline: 2px solid #111111;
     outline-offset: 4px;
   }
 }
@@ -58,41 +51,35 @@
   .btn {
     display: inline-block;
     border-radius: 99px;
-    background: #14130f;
-    color: #f4efe2;
+    background: #111111;
+    color: #ffffff;
     white-space: nowrap;
     cursor: pointer;
     transition: background 0.2s;
   }
   .btn:hover {
-    background: #4a463c;
+    background: #444444;
   }
   /* Separate boxes, so a word can dip under a paw. */
   .word {
     display: inline-block;
   }
-  /* A felt-tip stroke under the words that matter. */
+  /* A fine line under the words that matter. */
   .marked .word,
   .mark {
-    background: linear-gradient(176deg, transparent 58%, var(--color-marigold) 60% 92%, transparent 94%);
+    background: linear-gradient(currentColor, currentColor) 0 90% / 100% 1px no-repeat;
   }
-  .serif {
-    font-family: var(--font-fraunces), Georgia, serif;
-    font-weight: 600;
-  }
-  /* The hard shadow of something cut out and stuck down. */
   .lift {
-    border: 2px solid var(--color-ink);
-    box-shadow: 7px 7px 0 var(--color-ink);
+    border: 1px solid var(--color-ink);
   }
   .chip {
     display: inline-block;
-    border: 2px solid var(--color-ink);
+    border: 1px solid var(--color-ink);
     border-radius: 99px;
     background: var(--color-paper);
     padding: 3px 14px;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
   }
   .cat {
     position: absolute;
@@ -115,17 +102,6 @@
     visibility: hidden;
     will-change: transform;
   }
-}
-
-/* Paper grain over everything. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none;
-  opacity: 0.16;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @keyframes bob {

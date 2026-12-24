@@ -5,10 +5,10 @@ import { motion } from "motion/react";
 import { sound } from "@/lib/sound";
 
 const notes = [
-  { text: "Users want…", color: "bg-marigold", x: 4, y: 10, turn: -7 },
-  { text: "Legal says no", color: "bg-blush", x: 37, y: 2, turn: 5 },
-  { text: "What if?", color: "bg-sky", x: 66, y: 14, turn: -3 },
-  { text: "Agreed!", color: "bg-sage", x: 30, y: 48, turn: 8 },
+  { text: "Users want…", x: 4, y: 10, turn: -7 },
+  { text: "Legal says no", x: 37, y: 2, turn: 5 },
+  { text: "What if?", x: 66, y: 14, turn: -3 },
+  { text: "Agreed!", x: 30, y: 48, turn: 8 },
 ];
 
 /** A little workshop wall: the notes can be dragged about. */
@@ -27,7 +27,7 @@ export default function Sticky() {
           onDragStart={() => sound.tick()}
           initial={{ rotate: n.turn }}
           style={{ left: `${n.x}%`, top: `${n.y}%` }}
-          className={`serif absolute flex h-[86px] w-[92px] cursor-grab touch-none select-none items-center justify-center border-2 border-ink p-2 text-center text-[17px] leading-tight shadow-[3px_3px_0_var(--color-ink)] active:cursor-grabbing ${n.color}`}
+          className={`absolute flex h-[86px] w-[92px] cursor-grab touch-none select-none items-center justify-center border border-ink p-2 text-center text-[17px] leading-tight active:cursor-grabbing bg-paper`}
         >
           {n.text}
         </motion.div>

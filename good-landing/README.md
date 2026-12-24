@@ -37,4 +37,4 @@ Scroll decides where the cat should be; it gets there in its own time. If the pa
 
 ## Look
 
-Each section has its own colour (tokens in `src/app/globals.css`), headings are Fraunces, and everything decorative is code-drawn SVG. The three project windows (`Shot.tsx`) scroll through full-page screenshots in `public/work/`, cropped above client testimonials and pricing. `Art.tsx` has the drawings on the six small cards, `Sticky.tsx` the draggable notes.
+Black and white only, hairlines, Geist. Everything decorative is code-drawn SVG. The three project windows (`Shot.tsx`) scroll through greyed full-page screenshots in `public/work/`, cropped above client testimonials and pricing. `Art.tsx` has the drawings on the six small cards, `Sticky.tsx` the draggable notes.

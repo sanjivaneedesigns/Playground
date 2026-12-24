@@ -32,15 +32,15 @@ export default function Shot({ src, alt, url }: { src: string; alt: string; url:
 
   return (
     <a href={url} target="_blank" rel="noreferrer" aria-label={`Visit ${url.slice(8)}`} className="group block">
-      <div className="flex items-center gap-2 border-b-2 border-ink bg-paper px-4 py-2.5">
-        {["bg-tomato", "bg-marigold", "bg-sage"].map((c) => (
-          <span key={c} className={`size-3 rounded-full border-[1.5px] border-ink ${c}`} />
+      <div className="flex items-center gap-2 border-b border-ink bg-paper px-4 py-2.5">
+        {[0, 1, 2].map((c) => (
+          <span key={c} className="size-2.5 rounded-full border border-ink" />
         ))}
         <span className="ml-3 truncate text-sm">{url.slice(8)}</span>
-        <span className="ml-auto text-sm font-medium group-hover:underline">Visit ↗</span>
+        <span className="ml-auto text-sm group-hover:underline">Visit ↗</span>
       </div>
       <div ref={view} className="overflow-hidden">
-        <img src={src} alt={alt} className="block aspect-[16/10] w-full object-cover object-top" />
+        <img src={src} alt={alt} className="block aspect-[16/10] w-full object-cover object-top grayscale" />
       </div>
     </a>
   );

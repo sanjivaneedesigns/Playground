@@ -6,8 +6,6 @@ export type Project = {
   url: string;
   /** What I did on it. */
   did: string[];
-  /** The colour of its card. */
-  color: string;
 };
 
 /** Shown large, in this order. The cat goes from title to picture to title (see cat/route.ts). */
@@ -19,7 +17,6 @@ export const projects: Project[] = [
     image: { src: "work/axcess.jpg", alt: "The Axcess.io website, dark navy with orange" },
     url: "https://axcess.io",
     did: ["Design", "SEO + AEO", "Design review"],
-    color: "bg-marigold",
   },
   {
     id: "grace",
@@ -28,7 +25,6 @@ export const projects: Project[] = [
     image: { src: "work/grace.jpg", alt: "The Grace by Design website, cream with botanical line drawings" },
     url: "https://gracebydesign.co.in",
     did: ["Copy", "Design", "Build", "Launch"],
-    color: "bg-sage",
   },
   {
     id: "unfold",
@@ -37,17 +33,16 @@ export const projects: Project[] = [
     image: { src: "work/unfold.jpg", alt: "The Unfold Ideas website, soft green with curving text" },
     url: "https://unfoldideas.in",
     did: ["Design", "SEO + AEO", "Design review"],
-    color: "bg-sky",
   },
 ];
 
 export const more = [
-  { title: "BuildX.homes", line: "Project tool for architects and contractors", art: "plan", color: "bg-blush" },
-  { title: "Doha Bank", line: "Mobile app, rated 4.6 on Google Play", art: "stars", color: "bg-sky" },
-  { title: "HDFC", line: "Developer portal", art: "code", color: "bg-marigold" },
-  { title: "Mahindra Finance", line: "Mobile app", art: "coins", color: "bg-sage" },
-  { title: "Two banking concepts", line: "One with an AI assistant", art: "chat", color: "bg-tomato" },
-  { title: "Design thinking workshops", line: "For teams that need to agree first", art: "notes", color: "bg-paper" },
+  { title: "BuildX.homes", line: "Project tool for architects and contractors", art: "plan" },
+  { title: "Doha Bank", line: "Mobile app, rated 4.6 on Google Play", art: "stars" },
+  { title: "HDFC", line: "Developer portal", art: "code" },
+  { title: "Mahindra Finance", line: "Mobile app", art: "coins" },
+  { title: "Two banking concepts", line: "One with an AI assistant", art: "chat" },
+  { title: "Design thinking workshops", line: "For teams that need to agree first", art: "notes" },
 ] as const;
 
 export const steps = [
