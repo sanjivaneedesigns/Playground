@@ -177,6 +177,8 @@ export class Cat {
       const line = (last ? 0.94 : 0.8) + (i <= this.goal ? 0.08 : 0) + clamp(this.scrolling / innerHeight / 2.5, -0.1, 0.16);
       if (this.top(this.perches[i].surface) < innerHeight * Math.min(line, 0.98)) want = i;
     }
+    // Rather than sit out of sight above the screen, move on to anything already showing.
+    while (want < this.perches.length - 1 && this.top(this.perches[want].surface) < 200 && this.top(this.perches[want + 1].surface) < innerHeight) want++;
     return want;
   }
 

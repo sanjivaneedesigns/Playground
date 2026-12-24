@@ -34,3 +34,7 @@ Scroll decides where the cat should be; it gets there in its own time. If the pa
 - Connect the "Book a call" form (`src/components/Call.tsx`)
 - Remove `robots: noindex` in `src/app/layout.tsx`
 - Decide what clicking a project does
+
+## Look
+
+Each section has its own colour (tokens in `src/app/globals.css`), headings are Fraunces, and everything decorative is code-drawn SVG. The three project windows (`Shot.tsx`) scroll through full-page screenshots in `public/work/`, cropped above client testimonials and pricing. `Art.tsx` has the drawings on the six small cards, `Sticky.tsx` the draggable notes.

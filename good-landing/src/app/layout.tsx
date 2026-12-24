@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Albert_Sans } from "next/font/google";
+import { Albert_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
 const albert = Albert_Sans({ variable: "--font-albert", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Sanjivanee Designs: websites that help you win clients",
@@ -16,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#ebe5d4" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={albert.variable}>
+    <html lang="en" className={`${albert.variable} ${fraunces.variable}`}>
       <body>{children}</body>
     </html>
   );
