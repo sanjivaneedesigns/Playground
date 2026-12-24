@@ -1,6 +1,7 @@
 import { sound } from "@/lib/sound";
 import { Desk } from "./desk";
-import { boxed, clamp, crouch, ease, groom, leap, loaf, mix, peek, play, reach, sit, squash, stand, tuck, walk, type Pose } from "./pose";
+import { boxed, clamp, crouch, dangle, ease, groom, leap, loaf, mix, peek, play, reach, sit, squash, stand, tuck, walk, type Pose } from "./pose";
+import { lettersOf, Loose } from "./letters";
 import { blackCat, creamCat, Rig } from "./rig";
 import { route, type Stop } from "./route";
 import { Surface } from "./surface";
@@ -35,7 +36,12 @@ export class Cat {
   private desk: Desk;
   private surface: Surface | null = null;
   private perch = -1;
+  /** The stop the scroll position calls for, and the last one it has answered. */
   private goal = 0;
+  private home = -1;
+  /** Seconds since the page last moved. */
+  private paused = 0;
+  private lastPlay = "";
 
   private act: Act;
   /** True when the current act can be dropped for a new one. */
@@ -109,6 +115,7 @@ export class Cat {
   }
 
   destroy() {
+    for (const s of [this.headline, ...this.perches.map((p) => p.surface)]) for (const l of s.loose) l.restore();
     this.svg.remove();
     this.friend?.rig.el.remove();
   }
@@ -126,7 +133,11 @@ export class Cat {
     const share = this.surface ? (this.x - this.surface.left) / (this.surface.right - this.surface.left || 1) : 0;
     this.width = innerWidth;
     this.height = this.hero.clientHeight;
-    for (const s of [this.header, this.headline, ...this.perches.map((p) => p.surface)]) s.measure();
+    for (const s of [this.header, this.headline, ...this.perches.map((p) => p.surface)]) {
+      for (const l of s.loose) l.restore();
+      s.loose = [];
+      s.measure();
+    }
     // The things on the table are drawn to the cat's scale.
     this.hero.style.setProperty("--u", this.sizeOn(this.perches[0].surface).toFixed(3));
     // Keep whatever has already been knocked over where it is.
@@ -145,11 +156,11 @@ export class Cat {
 
   private sizeOn(surface: Surface) {
     const { hero, height } = this;
-    if (surface === this.header) return this.wide ? 0.39 : 0.3;
-    if (surface === this.headline) return this.wide ? 0.5 : 0.37;
-    if (surface.host === hero) return clamp((surface.y(0) - this.headline.y(0)) / height, 0.4, 0.8) * (this.wide ? 1.3 : 0.74);
+    if (surface === this.header) return this.wide ? 0.44 : 0.34;
+    if (surface === this.headline) return this.wide ? 0.56 : 0.42;
+    if (surface.host === hero) return clamp((surface.y(0) - this.headline.y(0)) / height, 0.4, 0.78) * (this.wide ? 1.42 : 0.82);
     if (this.perches.at(-1)?.surface === surface) return surface.el.clientWidth / 330;
-    return this.wide ? 0.62 : 0.46;
+    return this.wide ? 0.68 : 0.5;
   }
 
   private top(surface: Surface) {
@@ -226,7 +237,7 @@ export class Cat {
     this.show((t) => {
       const u = Math.abs(v) / this.scale;
       const hurry = clamp((u - 250) / 260);
-      return mix({ ...stand, ts: 0.12 + Math.sin(t) * 0.03 }, walk(this.phase, 118 + hurry * 74, hurry), clamp(u / 90));
+      return mix({ ...stand, ts: 0.12 + Math.sin(t) * 0.03 }, walk(this.phase, 98 + hurry * 56, hurry), clamp(u / 90));
     }, 0.16);
     for (;;) {
       const dt = yield;
@@ -238,7 +249,7 @@ export class Cat {
       const move = v * dt;
       this.x += move * this.dir;
       const hurry = clamp((v / this.scale - 250) / 260);
-      this.phase += move / this.scale / (118 + hurry * 74);
+      this.phase += move / this.scale / (98 + hurry * 56);
       if (Math.floor(this.phase * 2) !== this.stepped) {
         this.stepped = Math.floor(this.phase * 2);
         s.push(this.x, 9);
@@ -279,7 +290,8 @@ export class Cat {
     this.x = x0;
     this.y = y0;
     this.surface = null;
-    const rise = y1 < y0 ? 46 + Math.abs(x - x0) * 0.06 : 26 + Math.min(70, Math.abs(x - x0) * 0.13);
+    // The headline sits close under the header, so a jump up to it stays low.
+    const rise = to === this.headline && y1 < y0 ? 12 : y1 < y0 ? 46 + Math.abs(x - x0) * 0.06 : 26 + Math.min(70, Math.abs(x - x0) * 0.13);
     const peak = Math.min(y0, y1) - rise;
     let g = 2500;
     const flight = () => Math.sqrt((2 * (y0 - peak)) / g) + Math.sqrt((2 * (y1 - peak)) / g);
@@ -329,14 +341,14 @@ export class Cat {
     yield* this.wait(0.2);
     yield* this.walkTo(() => (rush() ? this.x : start - 60 * this.scale), 540);
     if (!rush()) {
-      yield* this.hold({ ...stand, hy: stand.hy + 26, hx: stand.hx + 8, ha: 14, py: 5, px: 3, ta: -2.2 }, 0.4, 0.24);
+      yield* this.hold({ ...stand, hy: stand.hy + 26, hx: stand.hx + 6, ha: 14, py: 5, px: 3, ta: -2.2 }, 0.4, 0.24);
       yield* this.jump(headline, start + 24);
       yield* this.wait(0.12);
-      yield* this.walkTo(() => (rush() ? this.x : headline.x(this.wide ? 0.66 : 0.62)), 380);
+      yield* this.walkTo(() => (rush() ? this.x : headline.x(this.wide ? 0.56 : 0.5)), 380);
     }
-    if (!rush()) yield* this.hold(sit, 0.6, 0.3);
+    if (!rush()) yield* this.toss();
     if (!rush()) yield* this.hold(peek, 0.4, 0.24);
-    this.perch = 0;
+    this.perch = this.home = 0;
     yield* this.jump(this.perches[0].surface, this.perches[0].surface.x(this.perches[0].land));
     yield* this.wait(0.15);
     yield* this.table();
@@ -357,7 +369,7 @@ export class Cat {
     const above = this.shown && this.goal < this.perch;
     this.y = above ? innerHeight - box.top + 160 * this.scale : -box.top - 40;
     this.shown = true;
-    this.perch = i;
+    this.perch = this.home = i;
     yield* this.jump(surface, x);
     yield* this.settle();
   }
@@ -379,10 +391,14 @@ export class Cat {
 
   private *travel(): Act {
     const i = this.goal, next = this.perches[i];
+    if (i === this.perch && this.surface === next.surface) {
+      this.home = i;
+      return yield* this.settle();
+    }
     // Behind the header or below the fold: come back in from the edge instead.
     const away = this.screenY < 100 || this.screenY > innerHeight + 200 * this.scale;
     if (away) return yield* this.dropIn();
-    this.perch = i;
+    this.perch = this.home = i;
     yield* this.jump(next.surface, next.surface.x(next.land));
     yield* this.settle();
   }
@@ -403,31 +419,35 @@ export class Cat {
       };
       for (;;) {
         yield* this.walkTo(at, 400);
-        this.show(() => sit, 0.4);
-        while (Math.abs(at() - this.x) < 46) yield;
+        yield* this.idle(sit, () => this.paused === 0 && Math.abs(at() - this.x) > 46);
       }
     }
     yield* this.idle(rest === "peek" ? peek : sit);
   }
 
-  /** Sitting about, with something small to do every few seconds. */
-  private *idle(base: Pose): Act {
+  /**
+   * Waiting for the page to move. As soon as the scroll pauses it finds some
+   * text to play with, and after a good while of that it falls asleep on it.
+   */
+  private *idle(base: Pose, leave = () => false): Act {
     this.free = true;
     this.show(() => base, 0.36);
-    let waited = 0;
-    for (;;) {
-      const pause = between(2.2, 4.6);
-      yield* this.wait(pause);
-      waited += pause;
-      if (waited > 26) {
-        this.show(() => ({ ...loaf, lid: 1 }), 0.8);
-        while (true) yield;
+    let played = 0;
+    while (!leave()) {
+      if (this.paused < 0.7) {
+        yield;
+        continue;
       }
-      const roll = Math.random();
-      if (roll < 0.45) yield* this.wash();
-      else if (roll < 0.75) yield* this.hold({ ...base, hx: base.hx - 6, ha: -9, turn: 0.1 }, 1.3, 0.3);
-      else yield* this.hold({ ...base, hy: base.hy - 6, ha: -6, py: -5, ts: 0.2 }, 1.2, 0.3);
-      this.show(() => base, 0.34);
+      if (played > 9) {
+        this.show(() => ({ ...loaf, lid: 1 }), 0.8);
+        while (this.paused > 0) yield;
+        played = 0;
+      } else if (played % 4 === 3) yield* this.wash();
+      else yield* this.fiddle();
+      played++;
+      const joy = Math.random() < 0.4 ? 1 : 0;
+      yield* this.hold({ ...base, joy, ha: between(-9, 9), turn: between(0.05, 0.6) }, between(0.8, 1.7), 0.3);
+      this.show(() => base, 0.3);
     }
   }
 
@@ -444,7 +464,7 @@ export class Cat {
     let t = 0;
     const wind = 0.15 / quick, strike = 0.075, back = 0.2 / quick;
     this.show(() => {
-      const up = { x: 66, y: -62 }, out = { x: reachX, y: -height };
+      const up = { x: 58, y: -48 }, out = { x: reachX, y: -height };
       const a = ease(clamp(t / wind)), b = clamp((t - wind) / strike), c = ease(clamp((t - wind - strike) / back));
       const x = play.fnx + (up.x - play.fnx) * a + (out.x - up.x) * b + (play.fnx - out.x) * c;
       const y = up.y * a + (out.y - up.y) * b - out.y * c;
@@ -461,6 +481,209 @@ export class Cat {
     }
   }
 
+  // ---- Playing with text ----
+
+  /** Lifts one letter out of the line so it can move. */
+  private take(mark: ReturnType<typeof lettersOf>[number]) {
+    const loose = new Loose(mark);
+    this.surface!.loose.push(loose);
+    return loose;
+  }
+
+  private letGo() {
+    for (const s of [this.headline, ...this.perches.map((p) => p.surface)]) for (const l of s.loose) l.release();
+  }
+
+  private *fiddle(): Act {
+    const { surface } = this;
+    if (!surface) return;
+    if (surface.letters) {
+      const games = { toss: () => this.toss(), pat: () => this.pat(), topple: () => this.topple(), knead: () => this.knead() };
+      const names = (Object.keys(games) as (keyof typeof games)[]).filter((n) => n !== this.lastPlay);
+      const name = names[Math.floor(Math.random() * names.length)];
+      this.lastPlay = name;
+      yield* games[name]();
+    } else if (!(yield* this.fish())) yield* this.visit();
+    this.letGo();
+  }
+
+  /** Walks to where a paw reaches a letter, and picks it up. */
+  private *approach(gap: number, last = false): Generator<void, Loose | null, number> {
+    const surface = this.surface!;
+    // Not one from a word that already has a loose letter in it.
+    if (surface.loose.length) yield* this.wait(0.4);
+    if (surface.loose.length) return null;
+    const reachable = (m: { x0: number; x1: number }, dir: number) => {
+      const x = (m.x0 + m.x1) / 2 - dir * gap * this.scale;
+      return x > surface.left + 8 && x < surface.right - 8;
+    };
+    const marks = lettersOf(surface.el, surface.host);
+    // A full stop is too short to lean on.
+    let index = marks.findLastIndex((m) => /\w/.test(m.node.data[m.index])), dir = 1;
+    if (!last) {
+      const options = marks
+        .flatMap((m, i) => [1, -1].map((d) => ({ m, i, d })))
+        .filter(({ m, d }) => m.x1 - m.x0 > m.rect.height * 0.14 && reachable(m, d));
+      if (!options.length) return null;
+      // Nearby ones first. It is a cat, not a proofreader.
+      options.sort((a, b) => Math.abs(a.m.x0 - this.x) - Math.abs(b.m.x0 - this.x));
+      const pick = options[Math.floor(Math.random() * Math.min(options.length, 12))];
+      index = pick.i;
+      dir = pick.d;
+    }
+    const mark = lettersOf(surface.el, surface.host)[index];
+    if (!mark) return null;
+    const x = (mark.x0 + mark.x1) / 2 - dir * gap * this.scale;
+    yield* this.walkTo(() => x, 250);
+    yield* this.face(dir);
+    return this.take(lettersOf(surface.el, surface.host)[index]);
+  }
+
+  /** How far above the cat's own ground the top of a letter is, in cat units. */
+  private rise(l: Loose) {
+    return (this.y - this.surface!.y(l.mid)) / this.scale;
+  }
+
+  /** Soft taps, to see whether it moves. It does. */
+  private *pat(): Act {
+    const l = yield* this.approach(76);
+    if (!l) return;
+    yield* this.hold({ ...play, ha: -8 }, 0.45, 0.24);
+    for (let i = 0; i < 3; i++) {
+      yield* this.swipe(82, this.rise(l) + 4, () => {
+        l.tap(this.dir, 0.8 + i * 0.35);
+        sound.bat(this.pan);
+      });
+      yield* this.hold({ ...play, ha: i % 2 ? -9 : 11, py: 3 }, i === 1 ? 0.5 : 0.16, 0.14);
+    }
+  }
+
+  /** Flicks a letter into the air and watches it drop back into the word. */
+  private *toss(): Act {
+    const l = yield* this.approach(76);
+    if (!l) return;
+    // Wiggle first.
+    this.show((t) => ({ ...play, rx: play.rx + Math.sin(t * 26) * 4, ry: play.ry + Math.cos(t * 26) * 2 }), 0.18);
+    yield* this.wait(0.42);
+    yield* this.swipe(82, this.rise(l) + 2, () => {
+      l.throwUp(320 + this.scale * 260, this.dir);
+      sound.bat(this.pan);
+    });
+    this.show(() => ({ ...sit, px: 5, py: clamp(3 - l.up / 9, -6, 4), ha: clamp(5 - l.up / 4, -16, 6), hy: sit.hy - 4, pup: 1.15, ta: -2.6 }), 0.12);
+    while (l.flying) yield;
+    this.surface?.push(l.mid, 90);
+    sound.pencil(this.pan);
+    // Pleased with that.
+    yield* this.hold({ ...sit, joy: 1, ha: -8, ts: 0.2 }, 0.8, 0.2);
+  }
+
+  /** Leans on the last letter until it tips, looks at you, and props it back up. */
+  private *topple(): Act {
+    const l = yield* this.approach(70, true);
+    if (!l) return;
+    l.pivot(1);
+    const top = -this.rise(l) - 6;
+    let push = 0;
+    const lean = (more: Partial<Pose> = {}) => ({ ...sit, fnx: 56 + push * 18, fny: top + push * 6, cx: sit.cx + 6 + push * 9, hx: sit.hx + 8 + push * 12, hy: sit.hy + push * 8, ha: 7, px: 5, py: 4, ...more });
+    this.show(() => lean(), 0.26);
+    yield* this.wait(0.34);
+    sound.scrape(this.pan);
+    for (let t = 0; t < 1; ) {
+      t = Math.min(1, t + (yield) / 0.7);
+      push = ease(t);
+      l.tilt.rest = 58 * push;
+    }
+    this.show(() => lean({ turn: 0, px: 0, py: 0, ha: -8 }), 0.14);
+    yield* this.wait(0.9);
+    this.show(() => lean(), 0.14);
+    yield* this.wait(0.16);
+    for (let t = 0; t < 1; ) {
+      t = Math.min(1, t + (yield) / 0.4);
+      push = 1 - ease(t);
+      l.tilt.rest = 58 * push;
+    }
+    sound.step(this.pan);
+  }
+
+  /** Making biscuits: both front paws, one after the other, on two letters. */
+  private *knead(): Act {
+    const surface = this.surface!;
+    if (surface.loose.length) return;
+    const under = (x: number) => lettersOf(surface.el, surface.host).findIndex((m) => x >= m.x0 - 3 && x <= m.x1 + 3);
+    const paws = [16, 42];
+    // Whichever comes later in the line has to be lifted out first, or the other one's place shifts.
+    const found = paws.map((p) => under(this.x + p * this.scale * this.dir));
+    const letters: (Loose | null)[] = [null, null];
+    for (const k of found[0] > found[1] ? [0, 1] : [1, 0]) {
+      if (found[k] < 0 || (k === 1 && found[0] === found[1])) continue;
+      letters[k] = this.take(lettersOf(surface.el, surface.host)[found[k]]);
+    }
+    const start = this.time;
+    const beat = (k: number) => Math.sin((this.time - start) * 7.5 + k * Math.PI);
+    sound.purr();
+    this.show(() => {
+      const a = beat(0), b = beat(1);
+      return {
+        ...sit, joy: 1, cx: sit.cx + 7, cy: sit.cy + 6, hx: sit.hx + 10, hy: sit.hy + 9 + a * a * 2, ha: 5 + a * 5,
+        fnx: paws[0], fny: -Math.max(0, a) * 15, ffx: paws[1], ffy: -Math.max(0, b) * 15,
+      };
+    }, 0.3);
+    for (let t = 0; t < 2.6; t += yield) {
+      letters.forEach((l, k) => l && (l.tall.rest = 1 - Math.max(0, -beat(k)) * 0.16));
+    }
+  }
+
+  /** From a line above some text: lies down and fishes for a letter below. */
+  private *fish(): Generator<void, boolean, number> {
+    const surface = this.surface!;
+    const headings = [...surface.el.querySelectorAll<HTMLElement>("h3")];
+    const near = headings
+      .flatMap((h) => lettersOf(h, surface.host).map((m, i) => ({ h, i, m })))
+      .filter(({ m }) => m.top - this.y < 60 && m.x0 > surface.left + 40 && m.x1 < surface.right - 10)
+      .sort((a, b) => Math.abs(a.m.x0 - this.x) - Math.abs(b.m.x0 - this.x));
+    if (!near.length) return false;
+    const pick = near[Math.floor(Math.random() * Math.min(near.length, 6))];
+    const mid = (pick.m.x0 + pick.m.x1) / 2;
+    const dir = mid - 52 * this.scale > surface.left + 30 && (mid >= this.x || mid + 52 * this.scale > surface.right - 20) ? 1 : -1;
+    yield* this.walkTo(() => mid - dir * 54 * this.scale, 260);
+    yield* this.face(dir);
+    const mark = lettersOf(pick.h, surface.host)[pick.i];
+    if (!mark) return true;
+    const l = this.take(mark);
+    const down = clamp((mark.top + l.size * 0.3 - this.y) / this.scale, 14, 58);
+    let paw = 0, last = 0;
+    this.show(() => ({ ...dangle, fnx: 52 + Math.sin(paw) * 11, fny: down - (1 - Math.cos(paw * 2)) * 3 }), 0.32);
+    yield* this.wait(0.5);
+    for (let t = 0; t < 2; ) {
+      const dt = yield;
+      t += dt;
+      paw += dt * 9;
+      const side = Math.sign(Math.cos(paw));
+      if (side !== last) {
+        last = side;
+        l.tap(side * this.dir, 1.1);
+        sound.bat(this.pan);
+      }
+    }
+    return true;
+  }
+
+  /** Nothing to read here, so it goes to the nearest title it can see. */
+  private *visit(): Act {
+    const seen = [this.perch + 1, this.perch - 1].find((i) => {
+      const p = this.perches[i];
+      if (!p || !p.surface.letters) return false;
+      const y = this.top(p.surface);
+      return y > 200 && y < innerHeight * 0.96;
+    });
+    if (seen === undefined) return yield* this.wash();
+    const next = this.perches[seen];
+    this.perch = seen;
+    yield* this.jump(next.surface, next.surface.x(next.land));
+    this.free = true;
+    yield* this.fiddle();
+  }
+
   /** The table: yarn, then pencil, then the mug, as the page scrolls. */
   private *table(): Act {
     const { yarn, pencil, mug } = this.desk.props;
@@ -471,10 +694,10 @@ export class Cat {
 
     if (this.done === 0 && yarn.resting) {
       // A first pat, without waiting for the scroll.
-      yield* this.walkTo(beside(yarn.x - yarn.half, 92), 260);
+      yield* this.walkTo(beside(yarn.x - yarn.half, 78), 260);
       yield* this.face(1);
       yield* this.hold(play, 0.45, 0.25);
-      yield* this.swipe(98, 26, () => {
+      yield* this.swipe(86, 24, () => {
         if (yarn.resting) yarn.vx = 46;
         sound.bat(this.pan);
       });
@@ -491,14 +714,14 @@ export class Cat {
       } else if (due(2, 0.27)) {
         this.done = 2;
         if (pencil.resting) {
-          yield* this.walkTo(beside(pencil.x - pencil.half, 84), 420);
+          yield* this.walkTo(beside(pencil.x - pencil.half, 74), 420);
           yield* this.face(1);
           yield* this.hold(play, 0.12, 0.14);
-          yield* this.swipe(92, 8, () => {
+          yield* this.swipe(82, 8, () => {
             pencil.vx = 26;
             sound.pencil(this.pan);
           }, 1.5);
-          yield* this.swipe(100, 10, () => {
+          yield* this.swipe(88, 10, () => {
             Object.assign(pencil, { vy: 640, vx: 74, spin: 700 });
             sound.pencil(this.pan);
           });
@@ -511,10 +734,10 @@ export class Cat {
       } else if (due(1, 0.03)) {
         this.done = 1;
         if (yarn.resting) {
-          yield* this.walkTo(beside(yarn.x - yarn.half, 92), 420);
+          yield* this.walkTo(beside(yarn.x - yarn.half, 78), 420);
           yield* this.face(1);
           yield* this.hold({ ...play, ry: play.ry - 5 }, 0.2, 0.16);
-          yield* this.swipe(100, 28, () => {
+          yield* this.swipe(88, 26, () => {
             yarn.vx = surface.right * 0.62;
             sound.bat(this.pan);
           });
@@ -524,8 +747,14 @@ export class Cat {
         bored = 0;
       } else {
         bored += yield;
-        if (bored > 4.5) {
+        if (bored > 2.6) {
           bored = 0;
+          if (this.paused > 2.5 && this.lastPlay !== "headline") {
+            yield* this.climb();
+            this.lastPlay = "headline";
+            continue;
+          }
+          this.lastPlay = "";
           if (Math.random() < 0.6) yield* this.wash();
           else yield* this.hold({ ...sit, turn: 0.05, ha: -9 }, 1.4, 0.3);
           this.show(() => sit, 0.34);
@@ -534,13 +763,34 @@ export class Cat {
     }
   }
 
+  /** Up to the headline for a while, then back down. */
+  private *climb(): Act {
+    const table = this.perches[0];
+    yield* this.jump(this.headline, this.headline.x(between(0.35, 0.65)));
+    this.free = true;
+    for (let i = 0; i < 3 && this.paused > 0; i++) {
+      yield* this.fiddle();
+      yield* this.hold(sit, 0.6, 0.3);
+    }
+    yield* this.hold(peek, 0.4, 0.24);
+    this.letGo();
+    yield* this.jump(table.surface, table.surface.x(table.land));
+    this.free = true;
+    this.show(() => sit, 0.3);
+  }
+
   /** Two polite nudges, a look at you, and the mug is gone. */
   private *shove(mug: Desk["props"]["mug"], beside: (x: number, gap: number) => () => number): Act {
     if (!mug.resting) return;
-    yield* this.walkTo(beside(mug.x - mug.half, 84), 470);
+    yield* this.walkTo(beside(mug.x - mug.half, 80), 470);
     yield* this.face(1);
-    const paw = { x: 70, y: -40 };
-    this.show(() => ({ ...sit, fnx: paw.x, fny: paw.y, cx: sit.cx + 8, hx: sit.hx + 6, ha: 6, px: 5, py: 3 }), 0.24);
+    const paw = { x: 66, y: -34 };
+    // Leans in as the paw goes further out.
+    const push = () => {
+      const lean = 8 + (paw.x - 66) * 0.6;
+      return { ...sit, fnx: paw.x, fny: paw.y, cx: sit.cx + lean, cy: sit.cy + lean * 0.4, mx: sit.mx + lean * 0.5, hx: sit.hx + lean * 1.1, hy: sit.hy + lean * 0.5, ha: 6, px: 5, py: 3 };
+    };
+    this.show(push, 0.24);
     yield* this.wait(0.28);
     const edge = this.perches[0].surface.right;
     const room = edge - mug.x;
@@ -556,9 +806,9 @@ export class Cat {
       }
       if (share > 1) break;
       // Eye contact.
-      this.show(() => ({ ...sit, fnx: paw.x, fny: paw.y, cx: sit.cx + 8, hx: sit.hx, ha: -5, turn: 0, px: 0, py: 0 }), 0.12);
+      this.show(() => ({ ...push(), ha: -8, turn: 0, px: 0, py: 0 }), 0.12);
       yield* this.wait(this.held > 0.95 ? 0.16 : 0.42);
-      this.show(() => ({ ...sit, fnx: paw.x, fny: paw.y, cx: sit.cx + 8, hx: sit.hx + 6, ha: 6, px: 5, py: 3 }), 0.12);
+      this.show(push, 0.12);
       yield* this.wait(0.12);
     }
     mug.vx = 80;
@@ -584,10 +834,14 @@ export class Cat {
   tick(dt: number) {
     this.time += dt;
     this.scrolling += ((scrollY - this.lastScroll) / Math.max(dt, 0.001) - this.scrolling) * Math.min(1, dt * 6);
+    this.paused = scrollY === this.lastScroll ? this.paused + dt : 0;
     this.lastScroll = scrollY;
     this.goal = this.wanted();
     if (this.friend && this.goal !== this.perches.length - 1) this.friend.awake = 0;
-    if (this.free && this.goal !== this.perch) this.act = this.travel();
+    if (this.free && this.goal !== this.home) {
+      this.letGo();
+      this.act = this.travel();
+    }
     this.act.next(dt);
 
     const heroGone = this.hero.getBoundingClientRect().bottom < -20;
@@ -597,6 +851,10 @@ export class Cat {
     }
     if (!heroGone) this.desk.step(dt, this.width, this.height);
 
+    for (const s of [this.headline, ...this.perches.map((p) => p.surface)]) {
+      for (const l of s.loose) l.step(dt);
+      if (s.loose.some((l) => l.gone)) s.loose = s.loose.filter((l) => !l.gone);
+    }
     for (const s of [this.headline, ...this.perches.map((p) => p.surface)]) s.step(dt, s === this.surface ? this.x : null);
     this.drawFriend(dt);
     if (!this.shown) return;

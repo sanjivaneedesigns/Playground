@@ -16,10 +16,13 @@ npm run dev
 - `src/cat/cat.ts`: what it does: the entrance, jumps, the table, idling.
 - `src/cat/pose.ts`: the poses and the walk. `src/cat/rig.ts` draws them.
 - `src/cat/surface.ts`: finds the tops of letters so paws stand on them.
+- `src/cat/letters.ts`: lifts a single letter out of a line so it can be patted, tossed, tipped or kneaded, then turns it back into plain text.
 - `src/cat/desk.ts`: the yarn, the pencil and the mug.
 - `src/lib/sound.ts`: every sound. Off until the visitor turns it on.
 
 To add a stop, mark an element with `data-perch="name"` and add that name to `route.ts`.
+
+When the scroll pauses, the cat plays with the nearest text: the title it is on, the headings under a line, or, from a picture, the closest title in view.
 
 Scroll decides where the cat should be; it gets there in its own time. If the page is ahead of it, it drops in from the top of the screen. With reduced motion on, it sits at each stop without jumping.
 

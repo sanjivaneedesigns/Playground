@@ -76,29 +76,32 @@ function hindLeg(p: Pose, x: number, y: number, k: number) {
   ox += ((hip.x - x) / reach * 26 - ox) * air * 0.7;
   oy += ((hip.y - y) / reach * 26 - oy) * air * 0.7;
   const hock = at(x + ox, y + oy, 9.5);
-  const knee = joint(hip, hock, 36 + p.hk * 4, 40, -1, p.th * 0.62);
+  const knee = joint(hip, hock, 29 + p.hk * 6, 32, -1, p.th * 0.62);
   hip.r *= k;
   return [hip, knee, hock, at(x - 3, y - 9, 9), at(x + 9, y - 7.5, 7.5)];
 }
 
 function frontLeg(p: Pose, x: number, y: number) {
-  const shoulder = at(p.cx + 3, p.cy + 10, 19);
+  const shoulder = at(p.cx + 3, p.cy + 10, 20);
   const lifted = clamp(-y / 60) * p.gnd;
   const wrist = at(x - 3 - lifted * 8, y - 15 + lifted * 10, 9.5);
-  const elbow = joint(shoulder, wrist, 38, 40, 1, 12.5);
+  const elbow = joint(shoulder, wrist, 31, 31, 1, 13.5);
   return [shoulder, elbow, wrist, at(x - 1, y - 9, 9), at(x + 8, y - 7.5, 7.5)];
 }
 
-const EAR = "M-46 -6C-47 -34 -44 -56 -38 -66C-34 -70 -22 -56 -6 -40Z";
-const EAR_LINES = "M-36 -50C-30 -46 -24 -40 -19 -33M-37 -44C-36 -38 -34 -31 -30 -27";
-const SKULL = "M0 -44C30 -44 52 -24 52 4C55 8 55 12 49 15C40 34 22 42 0 42C-22 42 -40 34 -49 15C-55 12 -55 8 -52 4C-52 -24 -30 -44 0 -44Z";
-const WHISKERS = "M-44 12C-62 10 -74 10 -86 6M-43 18C-60 20 -70 23 -80 28M44 12C62 10 74 10 86 6M43 18C60 20 70 23 80 28";
-const WHISKER_ROOTS = "M-44 12L-28 14M-43 18L-28 18M44 12L28 14M43 18L28 18";
+// A kitten's face: wide, with everything that matters set low.
+const EAR = "M-52 -8C-57 -34 -56 -54 -49 -63C-45 -67 -30 -56 -10 -42Z";
+const EAR_LINES = "M-45 -50C-39 -46 -33 -41 -28 -35M-46 -43C-45 -38 -43 -33 -39 -29";
+const SKULL = "M0 -48C36 -48 61 -26 61 6C61 32 34 47 0 47C-34 47 -61 32 -61 6C-61 -26 -36 -48 0 -48Z";
+const WHISKERS = "M-54 18C-68 16 -78 16 -88 13M-52 25C-66 27 -74 30 -82 34M54 18C68 16 78 16 88 13M52 25C66 27 74 30 82 34";
+const WHISKER_ROOTS = "M-54 18L-42 19.5M-52 25L-41 24M54 18L42 19.5M52 25L41 24";
+const EYE = 16.5;
 
 /** Draws one cat into an SVG group and redraws it from a pose. */
 export class Rig {
   readonly el: SVGGElement;
   private parts: Record<string, SVGElement> = {};
+  private washing = false;
 
   constructor(look: Look) {
     const el = (this.el = this.add(null, "g", {}) as SVGGElement);
@@ -113,12 +116,12 @@ export class Rig {
     this.add(underHead, "path", { d: SKULL });
 
     for (const k of ["tail", "hf", "ff", "body"]) this.add(el, "path", ink, k);
-    this.add(el, "path", line, "l-body");
+    this.add(el, "path", ink, "fn");
+    this.add(el, "path", line, "l-fn");
     this.add(el, "path", ink, "hn");
     this.add(el, "path", line, "l-hn");
 
-    const headFirst = this.add(el, "g", {});
-    const head = this.add(headFirst, "g", {}, "head");
+    const head = this.add(el, "g", {}, "head");
     this.add(head, "path", { ...line, d: WHISKERS, stroke: look.edgeWidth > 2 && look.ink !== look.line ? INK : look.edge, "stroke-width": 1.4 }, "whiskers");
     for (const side of ["l", "r"]) {
       const ear = this.add(head, "g", {}, `ear-${side}`);
@@ -129,19 +132,16 @@ export class Rig {
     const face = this.add(head, "g", {}, "face");
     for (const side of ["l", "r"]) {
       const eye = this.add(face, "g", {}, `eye-${side}`);
-      this.add(eye, "circle", { r: 13, fill: look.eye, ...(look.eye === look.ink && { stroke: INK, "stroke-width": 1.8 }) });
+      this.add(eye, "circle", { r: EYE, fill: look.eye, ...(look.eye === look.ink && { stroke: INK, "stroke-width": 1.8 }) });
       const pupil = this.add(eye, "g", {}, `pup-${side}`);
-      this.add(pupil, "circle", { r: 7.3, fill: INK });
-      this.add(pupil, "circle", { r: 2, cx: 2.6, cy: -2.9, fill: PAPER });
-      this.add(face, "path", { ...line, "stroke-width": 2.4 }, `lid-${side}`);
+      this.add(pupil, "circle", { r: 11.4, fill: INK });
+      this.add(pupil, "circle", { r: 4, cx: 3.8, cy: -4.4, fill: PAPER });
+      this.add(pupil, "circle", { r: 1.8, cx: -4.2, cy: 4.6, fill: PAPER });
+      this.add(face, "path", { ...line, "stroke-width": 2.8 }, `lid-${side}`);
     }
-    this.add(face, "path", { fill: look.line, d: "M-4 13H4L0 17Z" });
-    this.add(face, "path", { ...line, "stroke-width": 1.4, d: "M0 17Q-3 23 -8 21M0 17Q3 23 8 21" });
+    this.add(face, "path", { fill: look.line, d: "M-3.6 18.5Q0 17 3.6 18.5Q2.6 22 0 22.6Q-2.6 22 -3.6 18.5Z" });
+    this.add(face, "path", { ...line, "stroke-width": 1.4, d: "M0 22.6Q-1 29 -7.5 27M0 22.6Q1 29 7.5 27" });
     this.add(face, "path", { ...line, "stroke-width": 1.1, d: WHISKER_ROOTS });
-
-    // The near front leg is drawn last so a paw can pass in front of the face.
-    this.add(el, "path", ink, "fn");
-    this.add(el, "path", line, "l-fn");
   }
 
   private add(parent: Element | null, tag: string, attrs: Record<string, string | number>, name?: string) {
@@ -176,13 +176,15 @@ export class Rig {
     };
     const breath = Math.sin(time * 2.1) * 0.7;
     const neck = at(p.cx + (p.hx - p.cx) * 0.55, p.cy + (p.hy - p.cy) * 0.55, 27);
-    const spine = through([at(p.rx, p.ry, p.rr), at(p.mx, p.my, p.mr + breath), at(p.cx, p.cy, p.cr + breath), neck, at(p.hx, p.hy, 28)], 8);
+    const spine = through([at(p.rx, p.ry, p.rr), at(p.mx, p.my, p.mr + breath), at(p.cx, p.cy, p.cr + breath), neck, at(p.hx, p.hy, 30)], 8);
     rest(spine);
 
     const shape: Record<string, string> = { body: tube(spine) };
     const line: Record<string, P[]> = {};
     for (const k of ["hn", "hf", "fn", "ff"] as const) {
-      line[k] = rest(through(legs[k], 6));
+      line[k] = through(legs[k], 6);
+      // A paw hanging over an edge is the exception.
+      if (k !== "fn" || p.fny < 2) rest(line[k]);
       shape[k] = tube(line[k]);
     }
     shape.tail = tube(this.tail(p, time, ground, dragX, dragY));
@@ -193,15 +195,21 @@ export class Rig {
 
     // Thin light lines keep one black leg readable against another.
     this.set("l-hn", "d", crease(line.hn, -1, 0.12, 0.5));
-    this.set("l-fn", "d", crease(line.fn, 1, 0.42, 0.7));
-    this.set("l-body", "d", crease(line.fn, -1, 0.42, 0.7));
+    this.set("l-fn", "d", crease(line.fn, -1, 0.4, 0.6));
+    // A paw at the mouth goes in front of the face. Otherwise the head covers the leg.
+    const washing = p.gnd > 0.5 && p.fny < -70;
+    if (washing !== this.washing) {
+      this.washing = washing;
+      if (washing) this.el.append(this.parts.fn);
+      else this.el.insertBefore(this.parts.fn, this.parts["l-fn"]);
+    }
 
     const move = `translate(${n(p.hx)} ${n(p.hy)}) rotate(${n(p.ha)})`;
     this.set("head", "transform", move);
     this.set("u-head", "transform", move);
     const twitch = Math.max(0, Math.sin(time * 1.3) * Math.sin(time * 0.47 + 1) - 0.86) * 90 * Math.sin(time * 38);
     const back = p.ear * 26;
-    const earL = `rotate(${n(-back + twitch)} -26 -34)`, earR = `scale(-1 1) rotate(${n(-back)} -26 -34)`;
+    const earL = `rotate(${n(-back + twitch)} -32 -34)`, earR = `scale(-1 1) rotate(${n(-back)} -32 -34)`;
     for (const u of ["", "u-"]) {
       this.set(`${u}ear-l`, "transform", earL);
       this.set(`${u}ear-r`, "transform", earR);
@@ -210,26 +218,27 @@ export class Rig {
     const blinkAt = (time * 0.21) % 1;
     const blink = blinkAt > 0.965 ? Math.sin(((blinkAt - 0.965) / 0.035) * Math.PI) : 0;
     const lid = clamp(Math.max(p.lid, blink, p.joy));
-    const tx = p.turn * 9, ty = p.ha * 0.05;
+    const tx = p.turn * 10, ty = p.ha * 0.05;
+    // Half-shut eyes look cross, so they close in one step.
     this.set("face", "transform", `translate(${n(tx)} ${n(ty)})`);
-    for (const [s, x] of [["l", -21], ["r", 21]] as const) {
+    for (const [s, x] of [["l", -26], ["r", 26]] as const) {
       const narrow = s === "r" ? 1 - p.turn * 0.14 : 1;
-      this.set(`eye-${s}`, "transform", `translate(${x} -2) scale(${narrow.toFixed(2)} ${Math.max(0.02, 1 - lid).toFixed(2)})`);
-      this.set(`eye-${s}`, "opacity", lid > 0.93 ? "0" : "1");
-      this.set(`pup-${s}`, "transform", `translate(${n(clamp(p.px, -6, 6))} ${n(clamp(p.py, -5.5, 5.5))}) scale(${p.pup.toFixed(2)})`);
-      const bend = 9 - p.joy * 19;
-      this.set(`lid-${s}`, "d", `M${x - 11} ${n(p.joy * 3)}Q${x} ${n(bend)} ${x + 11} ${n(p.joy * 3)}`);
-      this.set(`lid-${s}`, "opacity", lid > 0.93 ? "1" : "0");
+      this.set(`eye-${s}`, "transform", `translate(${x} 7) scale(${narrow.toFixed(2)} ${Math.max(0.45, 1 - lid).toFixed(2)})`);
+      this.set(`eye-${s}`, "opacity", lid > 0.5 ? "0" : "1");
+      this.set(`pup-${s}`, "transform", `translate(${n(clamp(p.px * 0.85, -4.6, 4.6))} ${n(clamp(p.py * 0.85, -4.4, 4.4))}) scale(${p.pup.toFixed(2)})`);
+      const bend = 17 - p.joy * 25;
+      this.set(`lid-${s}`, "d", `M${x - 12} ${n(7 + p.joy * 4)}Q${x} ${n(bend)} ${x + 12} ${n(7 + p.joy * 4)}`);
+      this.set(`lid-${s}`, "opacity", lid > 0.5 ? "1" : "0");
     }
   }
 
   private tail(p: Pose, time: number, ground: (x: number) => number, dragX: number, dragY: number) {
-    const count = 15, step = 9.6;
+    const count = 14, step = 8.6;
     const line: P[] = [];
     let x = p.rx - p.rr * 0.55, y = p.ry - p.rr * 0.1 + p.hk * 22;
     for (let i = 0; i <= count; i++) {
       const t = i / count;
-      const r = 11 - t * 2.5;
+      const r = 11.5 - t * 1.5;
       const floor = ground(x) * p.gnd - r + 1;
       if (p.gnd > 0.5 && y > floor && p.hk > 0.4) y += (floor - y) * p.gnd;
       line.push(at(x, y, r));

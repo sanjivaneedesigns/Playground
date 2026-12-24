@@ -1,10 +1,14 @@
 /** Things the cat can stand on: a straight edge, or the tops of letters. */
 
+import type { Loose } from "./letters";
+
 type Part = { el: HTMLElement; x0: number; x1: number; off: number; speed: number };
 
 export class Surface {
   left = 0;
   right = 0;
+  /** Letters the cat is playing with, which can sink under a paw. */
+  loose: Loose[] = [];
   /** Heights along the surface, one per pixel from `left`. A single value means it is flat. */
   private heights: Float32Array = new Float32Array(1);
   private parts: Part[] = [];
@@ -12,7 +16,7 @@ export class Surface {
   constructor(
     readonly el: HTMLElement,
     readonly host: HTMLElement,
-    private readonly letters: boolean,
+    readonly letters: boolean,
     private readonly gives: boolean,
     private readonly bottom = false,
   ) {}
@@ -104,7 +108,9 @@ export class Surface {
 
   y(x: number) {
     const i = Math.min(this.heights.length - 1, Math.max(0, Math.round(x - this.left)));
-    return this.heights[this.heights.length > 1 ? i : 0] + (this.partAt(x)?.off ?? 0);
+    let sunk = 0;
+    for (const l of this.loose) sunk = Math.max(sunk, l.sink(x));
+    return this.heights[this.heights.length > 1 ? i : 0] + (this.partAt(x)?.off ?? 0) + sunk;
   }
 
   /** Typical height around x, for things wider than a paw. */
