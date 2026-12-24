@@ -58,6 +58,15 @@
   .btn-ink:hover {
     background: #45423c;
   }
+  .btn-line {
+    background: transparent;
+    color: #ebe8e0;
+    box-shadow: inset 0 0 0 1px rgb(235 232 224 / 0.5);
+  }
+  .btn-line:hover {
+    background: #ebe8e0;
+    color: #1d1c1c;
+  }
   .link {
     text-underline-offset: 6px;
     text-decoration-thickness: 2px;
@@ -77,9 +86,6 @@
     padding: 14px clamp(18px, 4vw, 56px);
     transition: color 0.4s;
   }
-  .world:not([data-place="stairs"]) .header {
-    color: #1d1c1c;
-  }
   .world:is([data-place="services"], [data-place="about"], [data-place="playground"], [data-place="call"]) {
     background: #ebe8e0;
     canvas {
@@ -87,6 +93,7 @@
     }
     .header {
       background: #ebe8e0;
+      color: #1d1c1c;
     }
   }
   .sound {
@@ -192,17 +199,23 @@
     position: absolute;
     inset: -30px -16px -12px;
   }
+  /* Lies on the same plane as the door, along the top of its frame. The matrix comes from the engine. */
   .door .display {
     position: absolute;
-    left: 50%;
-    bottom: 100%;
-    transform: translateX(-50%);
-    padding-bottom: 2px;
-    font-size: 23px;
-    line-height: 1.1;
-    letter-spacing: 0.06em;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    padding-bottom: 21px;
+    font-size: 47px;
+    line-height: 1;
+    letter-spacing: 0.04em;
     white-space: nowrap;
     transition: color 0.2s;
+  }
+  @media (width < 48rem) {
+    .door .display {
+      font-size: 54px;
+    }
   }
   .door:is(:hover, :focus-visible) .display {
     color: #ff6a3d;
@@ -214,7 +227,7 @@
   /* Work */
   .stop {
     position: relative;
-    color: #1d1c1c;
+    color: #ebe8e0;
     pointer-events: none;
   }
   .stop :is(a, button, article) {
@@ -237,32 +250,80 @@
     line-height: 0.84;
     margin-left: -0.03em;
   }
-  [data-stop] .label {
-    opacity: 0;
-    transition: opacity 0.35s;
-  }
-  [data-near] .label {
-    opacity: 1;
-  }
   .label {
     position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 26px;
-    background: #ebe8e0;
-    padding: 18px 20px 20px;
+    left: 22px;
+    right: 22px;
+    bottom: 30px;
+  }
+  /* A pool of darkness, so the words never compete with what drifts behind them. */
+  .label::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -10px 0;
+    background: rgb(9 10 18 / 0.62);
+    filter: blur(32px);
+    pointer-events: none;
+  }
+  .label h2 {
+    font-size: 50px;
+    line-height: 0.92;
+  }
+  .label .kind {
+    margin-top: 6px;
+    color: #ff7a4f;
+  }
+  .label .line {
+    margin-top: 12px;
+  }
+  .label :is(.proof, blockquote) {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgb(235 232 224 / 0.28);
+  }
+  .label blockquote footer {
+    margin-top: 4px;
+    color: #c3c0b8;
+    font-size: 15px;
   }
   .visit {
     display: inline-block;
-    margin-top: 12px;
-    padding: 6px 0;
+    margin-top: 10px;
+    padding: 8px 0;
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: #ff7a4f;
+    text-underline-offset: 7px;
+    transition: text-underline-offset 0.25s;
   }
   .visit:hover {
-    text-decoration-color: #ee4a24;
+    text-underline-offset: 4px;
+  }
+  /* Words arrive one line after another once their picture is lit. */
+  [data-stop] .label::before,
+  [data-stop] .label > * {
+    opacity: 0;
+    transition: opacity 0.3s, translate 0.3s;
+  }
+  [data-stop] .label > * {
+    translate: 0 16px;
+  }
+  [data-near] .label::before,
+  [data-near] .label > * {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 0.7s, translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-near] .label > :nth-child(3) {
+    transition-delay: 0.07s;
+  }
+  [data-near] .label > :nth-child(4) {
+    transition-delay: 0.14s;
+  }
+  [data-near] .label > :nth-child(n + 5) {
+    transition-delay: 0.21s;
   }
   .index {
     display: none;
@@ -296,9 +357,6 @@
       font-size: clamp(30px, min(5.3vw, 9.4svh), 92px);
       max-width: none;
     }
-    .door .display {
-      font-size: clamp(20px, min(2.4vw, 4svh), 38px);
-    }
     .home-foot {
       position: fixed;
       inset: auto 0 0;
@@ -315,41 +373,64 @@
     }
     .label {
       left: auto;
-      right: 7vw;
+      right: 8vw;
       bottom: auto;
       top: 50%;
       transform: translateY(-50%);
-      width: min(35vw, 440px);
-      padding: 30px 32px 32px;
+      width: min(33vw, 420px);
+      font-size: 19px;
+    }
+    .label h2 {
+      font-size: clamp(54px, 6vw, 88px);
+    }
+    .label .line {
+      margin-top: 20px;
+    }
+    .label :is(.proof, blockquote) {
+      margin-top: 22px;
+      padding-top: 20px;
     }
     .label-left {
       right: auto;
-      left: 7vw;
+      left: 8vw;
     }
   }
   @media (min-width: 900px) {
     .index {
       position: fixed;
-      inset: auto 0 18px;
+      inset: auto 0 0;
       display: flex;
       justify-content: center;
-      width: max-content;
-      margin-inline: auto;
-      background: #ebe8e0;
-      color: #1d1c1c;
+      gap: 6px;
+      padding: 50px 24px 20px;
+      background: linear-gradient(transparent, rgb(9 10 18 / 0.75));
+      color: #c3c0b8;
       font-size: 15px;
+      pointer-events: none;
     }
     .index button {
-      min-height: 40px;
-      padding: 0 12px;
+      position: relative;
+      min-height: 44px;
+      padding: 0 13px;
       cursor: pointer;
-      text-underline-offset: 6px;
+      pointer-events: auto;
+      transition: color 0.3s;
     }
-    .index button:hover {
-      text-decoration: underline;
+    .index button::after {
+      content: "";
+      position: absolute;
+      inset: auto 13px 8px;
+      height: 1px;
+      background: #ff6a3d;
+      scale: 0 1;
+      transform-origin: left;
+      transition: scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
-    .index [aria-current] {
-      background: #ee4a24;
+    .index button:is(:hover, [aria-current]) {
+      color: #fff;
+    }
+    .index button[aria-current]::after {
+      scale: 1 1;
     }
   }
 
@@ -363,24 +444,18 @@
       bottom: 16px;
       right: 34vw;
     }
-    .door .display {
-      font-size: 17px;
-    }
     .label {
       top: calc(50% + 28px);
       width: 38vw;
-      padding: 14px 18px;
       font-size: 14px;
       line-height: 1.35;
     }
-    .label .display {
-      font-size: 30px;
+    .label h2 {
+      font-size: 36px;
     }
-    .label p {
-      margin-top: 6px;
-      padding-top: 0;
-      border: 0;
-      font-size: 14px;
+    .label :is(.line, .proof, blockquote) {
+      margin-top: 8px;
+      padding-top: 8px;
     }
     .gallery-title {
       top: 66px;
@@ -408,6 +483,10 @@
       padding: 110px 20px 30px;
       max-width: 900px;
     }
+    .door {
+      position: relative;
+      inset: auto;
+    }
     .doors {
       opacity: 1;
       display: grid;
@@ -420,8 +499,12 @@
       max-width: 900px;
       margin: 0 auto;
     }
-    [data-stop] .label {
+    [data-stop] .label > * {
       opacity: 1;
+      translate: none;
+    }
+    .label::before {
+      display: none;
     }
     .flat-only {
       display: block;
@@ -433,13 +516,16 @@
     }
   }
   [data-flat][data-place="work"] {
-    background: #9cc8f0;
+    background: #10131f;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .page,
     .bars i {
       animation: none !important;
+    }
+    .label > * {
+      translate: none !important;
     }
   }
 }

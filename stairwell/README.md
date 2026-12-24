@@ -1,6 +1,6 @@
 # Stairwell
 
-A fourth take on sanjivanee.designs: a dark stairwell with four doors. Each door is a page. The Work door opens onto a gallery with no walls, where projects hang in the sky.
+A fourth take on sanjivanee.designs: a dark stairwell with four doors. Each door is a page. The Work door opens onto a gallery with no walls, where projects hang in a night sky and light up as you reach them.
 
 Next.js, Tailwind CSS, Three.js (both scenes), GSAP (going through doors), Lenis (smooth scroll). Everything is drawn in code and all sound is generated in the browser.
 
@@ -15,7 +15,8 @@ npm run dev
 - `src/scene/stairs.ts`: the floor plan and the doors. Landings are placed by the flights that lead to them, so the plan is a short list of "from here, climb this many steps that way".
 - `src/scene/solid.ts`: the flat-coloured blocks and the red line. `RISE` and `RUN` set every step on the site.
 - `src/scene/gallery.ts`: where each frame hangs, the route past them, and the way out.
-- `src/scene/sky.ts`: sky colours from morning to evening, the sun and the clouds.
+- `src/scene/sky.ts`: the night sky: colours from nightfall to first light, stars, the red moon and the clouds.
+- `tools/clouds.py`: renders the cloud pictures in `public/sky`. Only needed to change their shapes.
 - `src/scene/engine.ts`: draws both scenes and moves the camera through a door.
 - `src/components/`: the words. They are ordinary HTML, so search engines and screen readers get them.
 - `src/lib/sound.ts`: every sound. Off until the visitor turns it on.

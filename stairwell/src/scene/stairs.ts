@@ -234,7 +234,7 @@ export function buildStairs(isNarrow: boolean, skyPane: THREE.Material) {
     const at: P3 = facing === "z" ? [l.at[0], l.at[1], l.at[2] - l.wz / 2 + back + 0.1] : [l.at[0] - l.wx / 2 + back + 0.1, l.at[1], l.at[2]];
     door.group.position.set(...at);
     scene.add(door.group);
-    const spill = makeSpill(id === "work" ? "#a9d2ff" : "#fff3cf");
+    const spill = makeSpill(id === "work" ? "#a9a6d6" : "#fff3cf");
     const reach = (facing === "z" ? l.at[2] + l.wz / 2 - at[2] : l.at[0] + l.wx / 2 - at[0]) - 0.02;
     spill.scale.z = Math.min(reach, 1.1);
     door.group.add(spill);

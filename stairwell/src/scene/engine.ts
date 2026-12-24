@@ -7,6 +7,9 @@ import { buildGallery } from "./gallery";
 import { DOOR, buildStairs, type Stairs } from "./stairs";
 
 export type Box = { left: number; top: number; width: number; height: number };
+/** A door on screen, and the matrix that lays its label along the top of the frame, from the door's own corner. */
+export type DoorBox = Box & { label: string };
+const LABEL_PPU = 100; // label pixels to one unit of the model
 const ISO = { yaw: Math.PI / 4, tilt: Math.atan(Math.SQRT1_2) }; // true isometric
 /** How far the stairs turn towards the cursor, in radians, at the edge of the window. */
 const TURN = { yaw: 0.14, tilt: 0.07 };
@@ -18,9 +21,9 @@ type Options = {
   /** Where the stairs should sit on the page, and whether to use the phone layout. */
   measure: () => { area: Box; narrow: boolean };
   /** Screen position of every door, whenever the layout changes. */
-  onDoors: (boxes: Record<Door, Box>) => void;
+  onDoors: (boxes: Record<Door, DoorBox>) => void;
   /** The same, on every frame that the stairs turn. */
-  onTurn: (boxes: Record<Door, Box>) => void;
+  onTurn: (boxes: Record<Door, DoorBox>) => void;
   onPick: (stop: number) => void;
 };
 
@@ -95,9 +98,15 @@ export function createEngine({ canvas, still, measure, onDoors, onTurn, onPick }
         const at = d.corners.map((c) => c.clone().project(camera)).map((c) => [((c.x + 1) / 2) * width, ((1 - c.y) / 2) * height]);
         const [xs, ys] = [at.map((c) => c[0]), at.map((c) => c[1])];
         const [left, top] = [Math.min(...xs), Math.min(...ys)];
-        return [d.id, { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }];
+        // Corners run bottom left, bottom right, top right, top left as you face the door.
+        const [bl, , tr, tl] = at;
+        const across = [tr[0] - tl[0], tr[1] - tl[1]].map((v) => v / (DOOR.width + DOOR.frame * 2) / LABEL_PPU);
+        const down = [bl[0] - tl[0], bl[1] - tl[1]].map((v) => v / (DOOR.height + DOOR.frame) / LABEL_PPU);
+        const middle = [(tl[0] + tr[0]) / 2 - left, (tl[1] + tr[1]) / 2 - top];
+        const label = `matrix(${[...across, ...down, ...middle].map((v) => v.toFixed(4)).join()})`;
+        return [d.id, { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top, label }];
       }),
-    ) as Record<Door, Box>;
+    ) as Record<Door, DoorBox>;
   }
 
   function frameStairs() {
@@ -143,6 +152,7 @@ export function createEngine({ canvas, still, measure, onDoors, onTurn, onPick }
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     pane.uniforms.size.value.set(renderer.domElement.width, renderer.domElement.height);
+    gallery.setRatio(ratio);
     gallery.resize(width, height);
     frameStairs();
   }
@@ -298,7 +308,6 @@ export function createEngine({ canvas, still, measure, onDoors, onTurn, onPick }
       document.documentElement.removeEventListener("pointerleave", onOut);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("click", onClick);
-      gallery.dispose();
       through.dispose();
       photo.dispose();
       renderer.dispose();

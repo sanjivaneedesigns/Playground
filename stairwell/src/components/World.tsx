@@ -5,7 +5,7 @@ import Lenis from "lenis";
 import { rooms, type Door, type Place } from "@/content/site";
 import { hrefFor, placeInUrl } from "@/lib/places";
 import { sound } from "@/lib/sound";
-import { createEngine, type Box, type Engine } from "@/scene/engine";
+import { createEngine, type DoorBox, type Engine } from "@/scene/engine";
 import Gallery, { readScroll, stopTop } from "./Gallery";
 import Header from "./Header";
 import Room from "./Room";
@@ -27,7 +27,7 @@ export default function World({ start }: { start: Place }) {
   const [place, setPlace] = useState(start);
   const [moving, setMoving] = useState(false);
   const [covered, setCovered] = useState(false);
-  const [boxes, setBoxes] = useState<Record<Door, Box> | null>(null);
+  const [boxes, setBoxes] = useState<Record<Door, DoorBox> | null>(null);
   const [flat, setFlat] = useState(false);
   const [stop, setStop] = useState(0);
   const [resting, setResting] = useState(true);
@@ -123,6 +123,7 @@ export default function World({ start }: { start: Place }) {
           for (const el of document.querySelectorAll<HTMLElement>("[data-door]")) {
             const box = now[el.dataset.door as Door];
             for (const side of ["left", "top", "width", "height"] as const) el.style[side] = `${box[side]}px`;
+            (el.firstElementChild as HTMLElement).style.transform = `${box.label} translate(-50%, -100%)`;
           }
         },
         onPick: walkTo,

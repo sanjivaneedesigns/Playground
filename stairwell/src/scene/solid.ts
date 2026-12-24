@@ -140,18 +140,22 @@ export function redLine(points: P3[], width: number) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   g.setAttribute("along", new THREE.Float32BufferAttribute(along, 1));
   const material = new THREE.ShaderMaterial({
-    uniforms: { drawn: { value: 0 }, color: { value: new THREE.Color(RED) } },
+    uniforms: { drawn: { value: 0 }, spark: { value: -100 }, color: { value: new THREE.Color(RED) } },
     vertexShader: `
       attribute float along; varying float vAlong;
       void main() { vAlong = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
-      uniform float drawn; uniform vec3 color; varying float vAlong;
-      void main() { if (vAlong > drawn) discard; gl_FragColor = vec4(color, 1.0); 
+      uniform float drawn, spark; uniform vec3 color; varying float vAlong;
+      void main() {
+        if (vAlong > drawn) discard;
+        // A point of light that runs along the line.
+        float d = (vAlong - spark) / 0.9;
+        gl_FragColor = vec4(mix(color, vec3(1.0, 0.82, 0.68), exp(-d * d) * 0.9), 1.0);
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new THREE.Mesh(g, material);
   mesh.frustumCulled = false;
-  return { mesh, length: travelled, draw: (amount: number) => void (material.uniforms.drawn.value = amount) };
+  return { mesh, length: travelled, draw: (amount: number) => void (material.uniforms.drawn.value = amount), spark: (at: number) => void (material.uniforms.spark.value = at) };
 }
 export type RedLine = ReturnType<typeof redLine>;

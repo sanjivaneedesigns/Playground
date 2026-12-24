@@ -45,15 +45,15 @@ export default function Gallery({ go, stop, resting, walkTo }: { go: Go; stop: n
             <article className={`label ${i % 2 ? "label-left" : ""}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.image.src} alt={p.image.alt} className="flat-only" />
-              <h2 className="display text-[40px] leading-[.95] md:text-[60px]">{p.title}</h2>
-              <p className="font-semibold">{p.kind}</p>
-              <p className="mt-2.5 md:mt-4 md:text-[19px]">{p.line}</p>
+              <h2 className="display">{p.title}</h2>
+              <p className="kind">{p.kind}</p>
+              <p className="line">{p.line}</p>
               {p.quote && (
-                <blockquote className="mt-3 border-t-2 border-ink pt-3 md:mt-5 md:pt-4">
-                  “{p.quote.text}”<footer className="mt-1 text-[15px]">{p.quote.by}</footer>
+                <blockquote>
+                  “{p.quote.text}”<footer>{p.quote.by}</footer>
                 </blockquote>
               )}
-              {p.proof && <p className="mt-3 border-t-2 border-ink pt-3 md:mt-5 md:pt-4">{p.proof}</p>}
+              {p.proof && <p className="proof">{p.proof}</p>}
               {p.link && (
                 <a href={p.link} target="_blank" rel="noreferrer" className="visit">
                   Visit the site
@@ -66,11 +66,11 @@ export default function Gallery({ go, stop, resting, walkTo }: { go: Go; stop: n
       <section data-stop data-near={resting && stop === projects.length + 1 ? true : undefined} className="stop h-[125svh]">
         <div className="stop-view">
           <div className="label">
-            <h2 className="display text-[40px] leading-[.95] md:text-[60px]">This spot is open</h2>
-            <p className="mt-2.5 md:mt-4 md:text-[19px]">Your site could hang here next.</p>
-            <div className="mt-4 flex flex-wrap gap-3 md:mt-6">
+            <h2 className="display">This spot is open</h2>
+            <p className="line">Your site could hang here next.</p>
+            <div className="mt-5 flex flex-wrap gap-3 md:mt-8">
               <a href={hrefFor("call")} onClick={go("call")} className="btn">Book a call</a>
-              <a href={hrefFor("stairs")} onClick={go("stairs")} className="btn btn-ink">Back to the stairs</a>
+              <a href={hrefFor("stairs")} onClick={go("stairs")} className="btn btn-line">Back to the stairs</a>
             </div>
           </div>
         </div>

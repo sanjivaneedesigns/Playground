@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { doors, rooms, type Door } from "@/content/site";
 import { hrefFor } from "@/lib/places";
-import type { Box } from "@/scene/engine";
+import type { DoorBox } from "@/scene/engine";
 import type { Go } from "./World";
 
 /** Home. The doors are drawn on the canvas, and these links sit exactly on top of them. */
-export default function StairsPage({ go, boxes, onHover }: { go: Go; boxes: Record<Door, Box> | null; onHover: (d: Door | null) => void }) {
+export default function StairsPage({ go, boxes, onHover }: { go: Go; boxes: Record<Door, DoorBox> | null; onHover: (d: Door | null) => void }) {
   const [at, setAt] = useState<Door | null>(null);
   const hover = (d: Door | null) => {
     setAt(d);
@@ -33,9 +33,11 @@ export default function StairsPage({ go, boxes, onHover }: { go: Go; boxes: Reco
             onFocus={(e) => e.currentTarget.matches(":focus-visible") && hover(d)}
             onBlur={() => hover(null)}
             className="door"
-            style={boxes ? { ...boxes[d] } : undefined}
+            style={boxes ? { left: boxes[d].left, top: boxes[d].top, width: boxes[d].width, height: boxes[d].height } : undefined}
           >
-            <span className="display">{rooms[d].title}</span>
+            <span className="display" style={boxes ? { transform: `${boxes[d].label} translate(-50%, -100%)` } : undefined}>
+              {rooms[d].title}
+            </span>
           </a>
         ))}
       </nav>
