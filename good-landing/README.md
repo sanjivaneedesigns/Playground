@@ -12,9 +12,10 @@ npm run dev
 ## Where things are
 
 - `src/content/site.ts`: projects, the shorter list, process steps, menu.
-- `src/cat/route.ts`: every stop the cat makes, in order, and where on it to land.
-- `src/cat/cat.ts`: what it does: the entrance, jumps, the table, idling.
+- `src/cat/route.ts`: every stop the cat makes, in order, and where on it to land. `leave: "hang"` makes it hang from the edge and drop to the next one.
+- `src/cat/cat.ts`: what it does: the entrance, jumps, hanging and dropping, the table, idling.
 - `src/cat/pose.ts`: the poses and the walk. `src/cat/rig.ts` draws them.
+- `src/cat/skin.ts`: wraps one continuous outline around the body, legs and tail, so no joints show.
 - `src/cat/surface.ts`: finds the tops of letters so paws stand on them.
 - `src/cat/letters.ts`: lifts a single letter out of a line so it can be patted, tossed, tipped or kneaded, then turns it back into plain text.
 - `src/cat/desk.ts`: the yarn, the pencil and the mug.

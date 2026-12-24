@@ -1,6 +1,6 @@
 import { clamp, type Pose } from "./pose";
+import { skin, type P } from "./skin";
 
-type P = { x: number; y: number; r: number };
 type Look = { ink: string; line: string; edge: string; edgeWidth: number; eye: string };
 
 const NS = "http://www.w3.org/2000/svg";
@@ -23,40 +23,6 @@ function through(points: P[], steps: number) {
   return out;
 }
 
-type XY = { x: number; y: number };
-
-/** A run of points as one soft curve, starting from wherever the pen already is. */
-const curve = (pts: XY[]) => {
-  let d = "";
-  for (let i = 1; i < pts.length - 1; i++) {
-    d += `Q${n(pts[i].x)} ${n(pts[i].y)} ${n((pts[i].x + pts[i + 1].x) / 2)} ${n((pts[i].y + pts[i + 1].y) / 2)}`;
-  }
-  const last = pts[pts.length - 1];
-  return `${d}L${n(last.x)} ${n(last.y)}`;
-};
-
-/** One edge of a line with thickness: side 1 is its right, -1 its left. */
-const edgeOf = (line: P[], side: number): XY[] =>
-  line.map((p, i) => {
-    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    return { x: p.x - ((b.y - a.y) / len) * p.r * side, y: p.y + ((b.x - a.x) / len) * p.r * side };
-  });
-
-/** The outline of a line with changing thickness and round ends. */
-function tube(line: P[]) {
-  const there = edgeOf(line, 1), back = edgeOf(line, -1).reverse();
-  const cap = (r: number, to: XY) => `A${n(r)} ${n(r)} 0 0 0 ${n(to.x)} ${n(to.y)}`;
-  return `M${n(there[0].x)} ${n(there[0].y)}${curve(there)}${cap(line[line.length - 1].r, back[0])}${curve(back)}${cap(line[0].r, there[0])}Z`;
-}
-
-/** Part of one edge, drawn just inside the shape. */
-function crease(line: P[], side: number, from: number, to: number) {
-  const last = line.length - 1;
-  const pts = edgeOf(line, side * 0.94).slice(Math.floor(from * last), Math.ceil(to * last) + 1);
-  return `M${n(pts[0].x)} ${n(pts[0].y)}${curve(pts)}`;
-}
-
 /** Where the joint goes between two points, given both bone lengths. */
 function joint(a: P, b: P, l1: number, l2: number, side: number, r: number) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -68,80 +34,67 @@ function joint(a: P, b: P, l1: number, l2: number, side: number, r: number) {
 }
 
 function hindLeg(p: Pose, x: number, y: number, k: number) {
-  const hip = at(p.rx + 6, p.ry + 6, p.th);
+  const hip = at(p.rx + 6, p.ry + 6, p.th * k);
   const air = 1 - p.gnd;
   const reach = Math.hypot(hip.x - x, hip.y - y) || 1;
   // The hock sits above and behind the foot, flat on the ground when sitting.
-  let ox = -13 + p.hk * -20, oy = -28 + p.hk * 17;
-  ox += ((hip.x - x) / reach * 26 - ox) * air * 0.7;
-  oy += ((hip.y - y) / reach * 26 - oy) * air * 0.7;
-  const hock = at(x + ox, y + oy, 9.5);
-  const knee = joint(hip, hock, 29 + p.hk * 6, 32, -1, p.th * 0.62);
-  hip.r *= k;
-  return [hip, knee, hock, at(x - 3, y - 9, 9), at(x + 9, y - 7.5, 7.5)];
+  let ox = -13 + p.hk * -20, oy = -29 + p.hk * 19;
+  ox += ((hip.x - x) / reach * 28 - ox) * air * 0.8;
+  oy += ((hip.y - y) / reach * 28 - oy) * air * 0.8;
+  const hock = at(x + ox, y + oy, 7.6);
+  const knee = joint(hip, hock, 34 + p.hk * 3, 35, -1, p.th * 0.56);
+  return [hip, knee, hock, at(x - 3, y - 7.5, 7.4), at(x + 9, y - 6.5, 6.6)];
 }
 
 function frontLeg(p: Pose, x: number, y: number) {
-  const shoulder = at(p.cx + 3, p.cy + 10, 20);
+  const shoulder = at(p.cx + 3, p.cy + 10, 15);
+  const reach = Math.hypot(shoulder.x - x, shoulder.y - y) || 1;
   const lifted = clamp(-y / 60) * p.gnd;
-  const wrist = at(x - 3 - lifted * 8, y - 15 + lifted * 10, 9.5);
-  const elbow = joint(shoulder, wrist, 31, 31, 1, 13.5);
-  return [shoulder, elbow, wrist, at(x - 1, y - 9, 9), at(x + 8, y - 7.5, 7.5)];
+  let ox = -3 - lifted * 8, oy = -16 + lifted * 10;
+  ox += ((shoulder.x - x) / reach * 17 - ox) * p.grip;
+  oy += ((shoulder.y - y) / reach * 17 - oy) * p.grip;
+  const wrist = at(x + ox, y + oy, 7.4);
+  const elbow = joint(shoulder, wrist, 36, 36, 1, 10);
+  const flat = 1 - p.grip;
+  return [shoulder, elbow, wrist, at(x - flat, y - 7.5 * flat, 7.4), at(x + 8 * flat, y - 6.5 * flat - 3 * p.grip, 6.8)];
 }
 
-// A kitten's face: wide, with everything that matters set low.
-const EAR = "M-52 -8C-57 -34 -56 -54 -49 -63C-45 -67 -30 -56 -10 -42Z";
-const EAR_LINES = "M-45 -50C-39 -46 -33 -41 -28 -35M-46 -43C-45 -38 -43 -33 -39 -29";
-const SKULL = "M0 -48C36 -48 61 -26 61 6C61 32 34 47 0 47C-34 47 -61 32 -61 6C-61 -26 -36 -48 0 -48Z";
-const WHISKERS = "M-54 18C-68 16 -78 16 -88 13M-52 25C-66 27 -74 30 -82 34M54 18C68 16 78 16 88 13M52 25C66 27 74 30 82 34";
-const WHISKER_ROOTS = "M-54 18L-42 19.5M-52 25L-41 24M54 18L42 19.5M52 25L41 24";
-const EYE = 16.5;
+// Everything on the head sits around its middle. The face is only eyes.
+const EAR = "M-41 -2C-45 -24 -44 -43 -39 -52C-36.5 -56 -32 -54 -28 -49C-22 -42 -16 -35 -8 -30Z";
+const SKULL = "M0 -36C27 -36 45 -20 45 4C45 25 26 36 0 36C-26 36 -45 25 -45 4C-45 -20 -27 -36 0 -36Z";
+const WHISKERS = "M-42 12C-50 10 -56 9.5 -62 10M-40 19C-47 20 -53 21.5 -58 24M42 12C50 10 56 9.5 62 10M40 19C47 20 53 21.5 58 24";
+const EYE = 14.5;
 
 /** Draws one cat into an SVG group and redraws it from a pose. */
 export class Rig {
   readonly el: SVGGElement;
   private parts: Record<string, SVGElement> = {};
-  private washing = false;
 
   constructor(look: Look) {
     const el = (this.el = this.add(null, "g", {}) as SVGGElement);
     const edge = { fill: look.edge, stroke: look.edge, "stroke-width": look.edgeWidth * 2, "stroke-linejoin": "round" };
     const ink = { fill: look.ink };
-    const line = { fill: "none", stroke: look.line, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" };
+    const line = { fill: "none", stroke: look.line, "stroke-linecap": "round", "stroke-linejoin": "round" };
 
+    // A thin edge all the way round keeps it readable on top of text.
     const under = this.add(el, "g", edge);
-    for (const k of ["tail", "hf", "ff", "body", "hn", "fn"]) this.add(under, "path", {}, `u-${k}`);
+    this.add(under, "path", {}, "u-body");
     const underHead = this.add(under, "g", {}, "u-head");
+    this.add(underHead, "path", { ...line, d: WHISKERS, stroke: look.ink === INK ? INK : look.edge, "stroke-width": 1.9 });
     for (const side of ["l", "r"]) this.add(underHead, "path", { d: EAR }, `u-ear-${side}`);
     this.add(underHead, "path", { d: SKULL });
-
-    for (const k of ["tail", "hf", "ff", "body"]) this.add(el, "path", ink, k);
-    this.add(el, "path", ink, "fn");
-    this.add(el, "path", line, "l-fn");
-    this.add(el, "path", ink, "hn");
-    this.add(el, "path", line, "l-hn");
+    this.add(el, "path", ink, "body");
 
     const head = this.add(el, "g", {}, "head");
-    this.add(head, "path", { ...line, d: WHISKERS, stroke: look.edgeWidth > 2 && look.ink !== look.line ? INK : look.edge, "stroke-width": 1.4 }, "whiskers");
-    for (const side of ["l", "r"]) {
-      const ear = this.add(head, "g", {}, `ear-${side}`);
-      this.add(ear, "path", { ...ink, d: EAR });
-      this.add(ear, "path", { ...line, d: EAR_LINES });
-    }
+    for (const side of ["l", "r"]) this.add(head, "path", { ...ink, d: EAR }, `ear-${side}`);
     this.add(head, "path", { ...ink, d: SKULL });
     const face = this.add(head, "g", {}, "face");
     for (const side of ["l", "r"]) {
       const eye = this.add(face, "g", {}, `eye-${side}`);
       this.add(eye, "circle", { r: EYE, fill: look.eye, ...(look.eye === look.ink && { stroke: INK, "stroke-width": 1.8 }) });
-      const pupil = this.add(eye, "g", {}, `pup-${side}`);
-      this.add(pupil, "circle", { r: 11.4, fill: INK });
-      this.add(pupil, "circle", { r: 4, cx: 3.8, cy: -4.4, fill: PAPER });
-      this.add(pupil, "circle", { r: 1.8, cx: -4.2, cy: 4.6, fill: PAPER });
+      this.add(eye, "circle", { r: 9.4, fill: INK }, `pup-${side}`);
       this.add(face, "path", { ...line, "stroke-width": 2.8 }, `lid-${side}`);
     }
-    this.add(face, "path", { fill: look.line, d: "M-3.6 18.5Q0 17 3.6 18.5Q2.6 22 0 22.6Q-2.6 22 -3.6 18.5Z" });
-    this.add(face, "path", { ...line, "stroke-width": 1.4, d: "M0 22.6Q-1 29 -7.5 27M0 22.6Q1 29 7.5 27" });
-    this.add(face, "path", { ...line, "stroke-width": 1.1, d: WHISKER_ROOTS });
   }
 
   private add(parent: Element | null, tag: string, attrs: Record<string, string | number>, name?: string) {
@@ -170,46 +123,30 @@ export class Rig {
     };
 
     // Nothing sinks into the ground.
+    const firm = clamp(p.gnd * 2 - 1);
     const rest = (l: P[]) => {
-      if (p.gnd > 0.5) for (const q of l) q.y = Math.min(q.y, ground(q.x) - q.r + 0.5);
+      if (firm > 0) for (const q of l) q.y += Math.min(0, ground(q.x) - q.r + 0.5 - q.y) * firm;
       return l;
     };
-    const breath = Math.sin(time * 2.1) * 0.7;
-    const neck = at(p.cx + (p.hx - p.cx) * 0.55, p.cy + (p.hy - p.cy) * 0.55, 27);
-    const spine = through([at(p.rx, p.ry, p.rr), at(p.mx, p.my, p.mr + breath), at(p.cx, p.cy, p.cr + breath), neck, at(p.hx, p.hy, 30)], 8);
-    rest(spine);
+    const breath = Math.sin(time * 2.1) * 0.6;
+    const neck = at(p.cx + (p.hx - p.cx) * 0.5, p.cy + (p.hy - p.cy) * 0.5, 19);
+    const spine = rest(through([at(p.rx, p.ry, p.rr), at(p.mx, p.my, p.mr + breath), at(p.cx, p.cy, p.cr + breath), neck, at(p.hx, p.hy, 27)], 5));
 
-    const shape: Record<string, string> = { body: tube(spine) };
-    const line: Record<string, P[]> = {};
-    for (const k of ["hn", "hf", "fn", "ff"] as const) {
-      line[k] = through(legs[k], 6);
+    const parts = (["hn", "hf", "fn", "ff"] as const).map((k) => {
+      const line = through(legs[k], 3);
       // A paw hanging over an edge is the exception.
-      if (k !== "fn" || p.fny < 2) rest(line[k]);
-      shape[k] = tube(line[k]);
-    }
-    shape.tail = tube(this.tail(p, time, ground, dragX, dragY));
-    for (const k in shape) {
-      this.set(k, "d", shape[k]);
-      this.set(`u-${k}`, "d", shape[k]);
-    }
-
-    // Thin light lines keep one black leg readable against another.
-    this.set("l-hn", "d", crease(line.hn, -1, 0.12, 0.5));
-    this.set("l-fn", "d", crease(line.fn, -1, 0.4, 0.6));
-    // A paw at the mouth goes in front of the face. Otherwise the head covers the leg.
-    const washing = p.gnd > 0.5 && p.fny < -70;
-    if (washing !== this.washing) {
-      this.washing = washing;
-      if (washing) this.el.append(this.parts.fn);
-      else this.el.insertBefore(this.parts.fn, this.parts["l-fn"]);
-    }
+      return { line: k !== "fn" || p.fny < 2 ? rest(line) : line, soft: k[0] === "h" ? 22 : 16 };
+    });
+    const shape = skin(spine, [...parts, { line: this.tail(p, time, ground, dragX, dragY), soft: 20 }], (x) => (p.fny > 2 || firm < 1 ? Infinity : ground(x) + 0.5));
+    this.set("body", "d", shape);
+    this.set("u-body", "d", shape);
 
     const move = `translate(${n(p.hx)} ${n(p.hy)}) rotate(${n(p.ha)})`;
     this.set("head", "transform", move);
     this.set("u-head", "transform", move);
     const twitch = Math.max(0, Math.sin(time * 1.3) * Math.sin(time * 0.47 + 1) - 0.86) * 90 * Math.sin(time * 38);
     const back = p.ear * 26;
-    const earL = `rotate(${n(-back + twitch)} -32 -34)`, earR = `scale(-1 1) rotate(${n(-back)} -32 -34)`;
+    const earL = `rotate(${n(-back + twitch)} -26 -26)`, earR = `scale(-1 1) rotate(${n(-back)} -26 -26)`;
     for (const u of ["", "u-"]) {
       this.set(`${u}ear-l`, "transform", earL);
       this.set(`${u}ear-r`, "transform", earR);
@@ -218,31 +155,36 @@ export class Rig {
     const blinkAt = (time * 0.21) % 1;
     const blink = blinkAt > 0.965 ? Math.sin(((blinkAt - 0.965) / 0.035) * Math.PI) : 0;
     const lid = clamp(Math.max(p.lid, blink, p.joy));
-    const tx = p.turn * 10, ty = p.ha * 0.05;
-    // Half-shut eyes look cross, so they close in one step.
-    this.set("face", "transform", `translate(${n(tx)} ${n(ty)})`);
-    for (const [s, x] of [["l", -26], ["r", 26]] as const) {
-      const narrow = s === "r" ? 1 - p.turn * 0.14 : 1;
-      this.set(`eye-${s}`, "transform", `translate(${x} 7) scale(${narrow.toFixed(2)} ${Math.max(0.45, 1 - lid).toFixed(2)})`);
+    this.set("face", "transform", `translate(${n(p.turn * 8)} ${n(p.ha * 0.05)})`);
+    // The pupils always rest against one side, which is what gives it a look.
+    let gx = p.px * 1.3 + 1.5 + p.turn * 2, gy = p.py * 1.3 - 1.5;
+    const far = Math.hypot(gx, gy), most = 4.6;
+    if (far > most) [gx, gy] = [(gx / far) * most, (gy / far) * most];
+    for (const [s, x] of [["l", -19], ["r", 19]] as const) {
+      const narrow = s === "r" ? 1 - p.turn * 0.1 : 1;
+      // Half-shut eyes look cross, so they close in one step.
+      this.set(`eye-${s}`, "transform", `translate(${x} 3) scale(${narrow.toFixed(2)} ${Math.max(0.8, 1 - lid).toFixed(2)})`);
       this.set(`eye-${s}`, "opacity", lid > 0.5 ? "0" : "1");
-      this.set(`pup-${s}`, "transform", `translate(${n(clamp(p.px * 0.85, -4.6, 4.6))} ${n(clamp(p.py * 0.85, -4.4, 4.4))}) scale(${p.pup.toFixed(2)})`);
-      const bend = 17 - p.joy * 25;
-      this.set(`lid-${s}`, "d", `M${x - 12} ${n(7 + p.joy * 4)}Q${x} ${n(bend)} ${x + 12} ${n(7 + p.joy * 4)}`);
+      this.set(`pup-${s}`, "transform", `translate(${n(gx)} ${n(gy)}) scale(${p.pup.toFixed(2)})`);
+      const bend = 12 - p.joy * 22, y = 4 + p.joy * 4;
+      this.set(`lid-${s}`, "d", `M${x - 10} ${n(y)}Q${x} ${n(bend)} ${x + 10} ${n(y)}`);
       this.set(`lid-${s}`, "opacity", lid > 0.5 ? "1" : "0");
     }
   }
 
   private tail(p: Pose, time: number, ground: (x: number) => number, dragX: number, dragY: number) {
-    const count = 14, step = 8.6;
+    const count = 18, step = 9.6;
     const line: P[] = [];
-    let x = p.rx - p.rr * 0.55, y = p.ry - p.rr * 0.1 + p.hk * 22;
+    let x = p.rx - p.rr * 0.5, y = p.ry - p.rr * 0.15 + p.hk * 22;
     for (let i = 0; i <= count; i++) {
       const t = i / count;
-      const r = 11.5 - t * 1.5;
+      // Thinner in the middle, with a soft round end.
+      const r = 9 + 5 * (1 - t) ** 4 + t * t * 1.6;
       const floor = ground(x) * p.gnd - r + 1;
       if (p.gnd > 0.5 && y > floor && p.hk > 0.4) y += (floor - y) * p.gnd;
       line.push(at(x, y, r));
-      let a = p.ta + p.tc * t ** 1.4 * 1.6 + Math.sin(time * 2.2 - t * 3.2) * p.ts * (0.35 + t * 1.6);
+      // Leans one way, then curls the other.
+      let a = p.ta - Math.sin(Math.min(1, t * 1.5) * Math.PI) * p.tc * 0.3 + p.tc * t ** 2 * 1.9 + Math.sin(time * 2.2 - t * 3.2) * p.ts * (0.35 + t * 1.6);
       let dx = Math.cos(a), dy = Math.sin(a);
       dx += dragX * t;
       dy += dragY * t;

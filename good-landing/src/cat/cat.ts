@@ -1,6 +1,6 @@
 import { sound } from "@/lib/sound";
 import { Desk } from "./desk";
-import { boxed, clamp, crouch, dangle, ease, groom, leap, loaf, mix, peek, play, reach, sit, squash, stand, tuck, walk, type Pose } from "./pose";
+import { arch, boxed, clamp, crouch, dangle, ease, fall, groom, hang, leap, loaf, mix, peek, play, reach, shift, sit, squash, stand, stretch, tuck, walk, type Pose } from "./pose";
 import { lettersOf, Loose } from "./letters";
 import { blackCat, creamCat, Rig } from "./rig";
 import { route, type Stop } from "./route";
@@ -156,7 +156,7 @@ export class Cat {
 
   private sizeOn(surface: Surface) {
     const { hero, height } = this;
-    if (surface === this.header) return this.wide ? 0.44 : 0.34;
+    if (surface === this.header) return this.wide ? 0.42 : 0.32;
     if (surface === this.headline) return this.wide ? 0.56 : 0.42;
     if (surface.host === hero) return clamp((surface.y(0) - this.headline.y(0)) / height, 0.4, 0.78) * (this.wide ? 1.42 : 0.82);
     if (this.perches.at(-1)?.surface === surface) return surface.el.clientWidth / 330;
@@ -316,15 +316,95 @@ export class Cat {
       this.scale = s0 + (s1 - s0) * ease(t / total);
     }
 
-    this.scale = s1;
+    yield* this.touchDown(to, x, vy0 + g * total);
+  }
+
+  private *touchDown(to: Surface, x: number, speed: number): Act {
+    this.scale = this.sizeOn(to);
     this.put(to, x);
-    const weight = clamp((vy0 + g * total) / 1500, 0.3, 1);
+    const weight = clamp(speed / 1500, 0.3, 1);
     to.push(x, 260 * weight);
     if (to === this.perches[0].surface) this.desk.shake();
     sound.land(weight, this.pan);
     yield* this.hold(squash, 0.09 + weight * 0.07, 0.07);
     this.show(() => stand, 0.24);
     yield* this.wait(this.rushed ? 0.03 : 0.16);
+  }
+
+  /** How far down it is from here to there, on screen. */
+  private below(to: Surface, x: number) {
+    return to.level(x, 20 * this.scale) + to.host.getBoundingClientRect().top - this.screenY;
+  }
+
+  /**
+   * Climbs over the edge backwards, hangs by its front paws for a moment, and
+   * lets go. If the landing is off to one side it swings itself there. Hops
+   * instead when there is no room or no time.
+   */
+  private *lower(to: Surface, x: number): Act {
+    const across = () => this.host.getBoundingClientRect().left - to.host.getBoundingClientRect().left;
+    const margin = 70 * this.sizeOn(to);
+    // The nearest place to land, rather than the usual one.
+    const under = clamp(this.x + across(), to.left + margin, Math.max(to.left + margin, to.right - margin));
+    const aside = under - this.x - across(), room = this.below(to, under) / this.scale;
+    // Its feet dangle 220 under the edge, and it still needs somewhere to fall.
+    if (!this.surface || Math.abs(this.scrolling) > 900 || room < 250 || Math.abs(aside) > 420) return yield* this.jump(to, x);
+    this.free = false;
+    if (Math.abs(aside) > 20) yield* this.face(Math.sign(aside));
+
+    // A look over the edge first.
+    // With the page on the move there is only time for one swing.
+    const quick = this.rushed;
+    yield* this.hold({ ...crouch, ha: 14, py: 5, px: 3 }, quick ? 0.1 : 0.28, quick ? 0.1 : 0.18);
+    this.surface.push(this.x, 60);
+    const far = Math.abs(aside) > 60, rate = quick ? 2.7 : 4.6;
+    const letGo = (Math.PI * (quick ? 0.5 : 2.5)) / rate;
+    let t = 0, slip = 0;
+    // Dies down when it only has to drop, builds up when it has to get somewhere.
+    const sway = (at: number) => -Math.sin(at * rate) * (far ? (quick ? 26 : 9 + clamp(at / 1.4) * 20) : 15 * Math.exp(-at * 0.6));
+    this.show(() => {
+      const swing = sway(t), lag = sway(t - 0.2) - swing;
+      const kick = Math.sin(t * 11) * 9 * Math.exp(-t * 0.9);
+      return {
+        ...hang, pitch: swing, rx: hang.rx - lag * 0.5, hnx: hang.hnx - lag + kick, hfx: hang.hfx - lag - kick,
+        hny: hang.hny - Math.max(0, kick), hfy: hang.hfy + Math.min(0, kick), ha: hang.ha - swing * 0.6, ta: hang.ta + lag * 0.02,
+        ear: clamp(slip * 0.4),
+        // Looks at you, then down at the drop.
+        ...(t > 0.45 && t < 1.05 ? { turn: 0.1, px: -1, py: -2 } : {}),
+        // One paw goes first.
+        ffx: hang.ffx + slip * 34, ffy: slip * 62,
+      };
+    }, quick ? 0.28 : 0.42);
+    // Nobody sees the rest once the edge has gone under the header.
+    while (t < letGo && !(this.rushed && !quick && t > 0.5) && this.screenY > 60) {
+      t += yield;
+      slip = ease(clamp((t - letGo + (quick ? 0.16 : 0.42)) / 0.2));
+    }
+
+    // Let go. From here the cat is measured from its feet again, without moving on screen.
+    const lean = (this.pose.pitch * Math.PI) / 180;
+    const now = this.host.getBoundingClientRect(), then = to.host.getBoundingClientRect();
+    const s0 = this.scale, s1 = this.sizeOn(to);
+    const x0 = this.x + now.left - then.left - this.dir * s0 * 135 * Math.sin(lean);
+    const y0 = this.y + now.top - then.top + s0 * (85 + 135 * Math.cos(lean));
+    this.pose = { ...shift(this.pose, -220), grip: 0 };
+    this.surface.push(this.x, -70);
+    if (this.host !== this.header.host) this.put(to, x0);
+    this.surface = null;
+    this.x = this.lastX = x0;
+    this.y = this.lastY = y0;
+    const y1 = Math.max(y0 + 10, to.level(under, 20 * s1));
+    // Long drops are sped up a little so nobody waits for them.
+    const total = Math.min(0.62, Math.sqrt((2 * (y1 - y0)) / 2300)), g = (2 * (y1 - y0)) / total ** 2;
+    sound.whoosh(this.pan);
+    this.show(() => fall, Math.min(0.26, total * 0.8));
+    for (let f = 0; f < total; ) {
+      f = Math.min(total, f + (yield));
+      this.x = x0 + ((under - x0) * f) / total;
+      this.y = y0 + (g * f * f) / 2;
+      this.scale = s0 + (s1 - s0) * (f / total);
+    }
+    yield* this.touchDown(to, under, g * total);
   }
 
   // ---- What it does ----
@@ -341,8 +421,7 @@ export class Cat {
     yield* this.wait(0.2);
     yield* this.walkTo(() => (rush() ? this.x : start - 60 * this.scale), 540);
     if (!rush()) {
-      yield* this.hold({ ...stand, hy: stand.hy + 26, hx: stand.hx + 6, ha: 14, py: 5, px: 3, ta: -2.2 }, 0.4, 0.24);
-      yield* this.jump(headline, start + 24);
+      yield* this.lower(headline, start + 24);
       yield* this.wait(0.12);
       yield* this.walkTo(() => (rush() ? this.x : headline.x(this.wide ? 0.56 : 0.5)), 380);
     }
@@ -398,8 +477,10 @@ export class Cat {
     // Behind the header or below the fold: come back in from the edge instead.
     const away = this.screenY < 100 || this.screenY > innerHeight + 200 * this.scale;
     if (away) return yield* this.dropIn();
+    const hangs = i === this.perch + 1 && this.perches[this.perch].leave === "hang";
     this.perch = this.home = i;
-    yield* this.jump(next.surface, next.surface.x(next.land));
+    if (hangs) yield* this.lower(next.surface, next.surface.x(next.land));
+    else yield* this.jump(next.surface, next.surface.x(next.land));
     yield* this.settle();
   }
 
@@ -442,13 +523,25 @@ export class Cat {
         this.show(() => ({ ...loaf, lid: 1 }), 0.8);
         while (this.paused > 0) yield;
         played = 0;
-      } else if (played % 4 === 3) yield* this.wash();
+        yield* this.stretch();
+      } else if (played % 6 === 5) yield* this.stretch();
+      else if (played % 6 === 2) yield* this.wash();
       else yield* this.fiddle();
       played++;
       const joy = Math.random() < 0.4 ? 1 : 0;
       yield* this.hold({ ...base, joy, ha: between(-9, 9), turn: between(0.05, 0.6) }, between(0.8, 1.7), 0.3);
       this.show(() => base, 0.3);
     }
+  }
+
+  /** A long bow, then the back goes up the other way. */
+  private *stretch(): Act {
+    this.show((t) => ({ ...stretch, ry: stretch.ry + Math.sin(t * 5) * 1.5, lid: 1 }), 0.5);
+    yield* this.wait(0.8);
+    yield* this.hold(stretch, 0.6, 0.3);
+    yield* this.hold(arch, 0.7, 0.42);
+    this.show(() => sit, 0.4);
+    yield* this.wait(0.3);
   }
 
   private *wash(): Act {
@@ -908,7 +1001,7 @@ export class Cat {
     this.rig.draw(p, this.time, ground, this.dragX, this.dragY);
     this.body.setAttribute(
       "transform",
-      `translate(${this.x.toFixed(1)} ${this.y.toFixed(1)}) scale(${(flip * scale).toFixed(3)} ${(scale * p.sq).toFixed(3)}) rotate(${p.pitch.toFixed(1)} 0 -85)`,
+      `translate(${this.x.toFixed(1)} ${this.y.toFixed(1)}) scale(${(flip * scale).toFixed(3)} ${(scale * p.sq).toFixed(3)}) rotate(${p.pitch.toFixed(1)} 0 ${(-85 * (1 - p.grip)).toFixed(1)})`,
     );
   }
 
