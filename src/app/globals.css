@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #fbfbf8;
+  --color-ink: #111;
+  --font-mono: var(--font-sometype), ui-monospace, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: #fbfbf8;
+    color: #111;
+    font: 400 16px/1.55 var(--font-sometype), ui-monospace, Menlo, monospace;
+    overflow-x: clip;
+  }
+  :is(a, button, input):focus-visible {
+    outline: 3px solid #2f55ff;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .btn {
+    display: inline-block;
+    background: #111;
+    color: #fbfbf8;
+    border: 1.5px solid #111;
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+  }
+  .btn:hover {
+    background: #fbfbf8;
+    color: #111;
+  }
+  .inv {
+    background: #111;
+    color: #fbfbf8;
+    padding: 0 0.18em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Hero lines rise into place with CSS alone, so they never wait for scripts. */
+  .rise {
+    display: block;
+    animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(0.5em);
+      opacity: 0;
+    }
+  }
+
+  /* The drawer. Sizes come from measure() in lib/geometry.ts. */
+  .folder,
+  .stage > svg {
+    visibility: hidden;
+  }
+  .stage[data-ready] :is(.folder, svg) {
+    visibility: visible;
+  }
+  .folder {
+    width: var(--folder-w);
+    height: var(--folder-h);
+    transform-origin: 50% 0;
+  }
+  .tilt {
+    transform-origin: 50% 85%;
+  }
+  .tab {
+    position: absolute;
+    z-index: 1;
+    left: var(--tab-d);
+    top: calc(var(--tab-h) * -1 + 1.5px);
+    width: 24%;
+    height: var(--tab-h);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .tab path {
+    fill: #fbfbf8;
+    stroke: #111;
+    stroke-width: 1.5;
+    transition: fill 0.2s;
+  }
+  .folder[data-active="true"] .tab {
+    color: #fbfbf8;
+  }
+  .folder[data-active="true"] .tab path {
+    fill: #111;
+  }
+  .folder-body {
+    height: 100%;
+    border: 1.5px solid #111;
+    border-radius: 12px 12px 0 0;
+    background: #fbfbf8;
+    padding: 14px clamp(10px, 2.4vw, 30px);
+    overflow: hidden;
+  }
+  .paper {
+    height: var(--paper-h);
+    margin-right: 7px;
+    border: 1.5px solid #111;
+    background: #fbfbf8;
+    box-shadow: 7px 7px 0 #111;
+    padding: 9px;
+  }
+  .paper-frame {
+    height: 100%;
+    border: 1.5px dashed #111;
+    padding: clamp(8px, 1.4vw, 18px);
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+    gap: clamp(12px, 2vw, 26px);
+  }
+  .visual {
+    min-height: 0;
+    border: 1.5px solid #111;
+    overflow: hidden;
+  }
+  .visual > * {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .notes {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.8svh, 18px);
+    min-height: 0;
+  }
+  .title {
+    background: #111;
+    color: #fbfbf8;
+    padding: 5px 12px;
+    font-size: clamp(19px, min(1.75vw, 3.4svh), 26px);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .line {
+    font-size: clamp(15px, 2.2svh, 21px);
+    line-height: 1.5;
+  }
+  .proof {
+    margin-top: auto;
+    border-top: 1.5px dotted #111;
+    padding-top: 10px;
+    font-size: 15px;
+  }
+
+  .service-head {
+    background: #111;
+    color: #fbfbf8;
+    transition: background 0.2s, color 0.2s;
+  }
+  .service + .service .service-head {
+    box-shadow: inset 0 1.5px #fbfbf8;
+  }
+  .service {
+    transition: background 0.2s, color 0.2s;
+  }
+  @media (hover: hover) {
+    .service:hover {
+      background: #111;
+      color: #fbfbf8;
+    }
+    .service:hover .service-head {
+      background: #fbfbf8;
+      color: #111;
+    }
+  }
+
+  @media (max-width: 759px) {
+    .tab {
+      left: var(--tab-m);
+      width: 45%;
+      font-size: 13px;
+    }
+    .paper {
+      padding: 6px;
+    }
+    .paper-frame {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .notes {
+      gap: 8px;
+    }
+    .line,
+    .proof {
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .proof {
+      padding-top: 7px;
+    }
+  }
+  @media (max-height: 700px) {
+    .proof {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+  }
+}
